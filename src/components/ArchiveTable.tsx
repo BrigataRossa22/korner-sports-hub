@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { SeasonRounds } from "@/components/SeasonRounds";
 import { TableSkeleton } from "@/components/TableSkeleton";
+import { isRelegated, REL_BG } from "@/lib/relegation";
 import { compareGroups, groupRank } from "@/lib/season-groups";
 import { getSeasonMatches } from "@/lib/seasonmatches.functions";
 import { getSeasonStandings, type SeasonRow } from "@/lib/seasons.functions";
@@ -21,8 +22,17 @@ export function useSeasons() {
 // Na mobitelu: # i grb ostaju zaglavljeni lijevo, a ime kluba klizi ispod grba
 const stickyHead = "sticky z-20 bg-surface sm:static sm:bg-transparent";
 const stickyCell = "sticky z-10 bg-card sm:static sm:bg-transparent";
+const stickyCellRel = `sticky z-10 ${REL_BG} sm:static sm:bg-transparent`;
 
-function StandingsBlock({ list, season }: { list: SeasonRow[]; season: string }) {
+function StandingsBlock({
+  list,
+  season,
+  mark = false,
+}: {
+  list: SeasonRow[];
+  season: string;
+  mark?: boolean;
+}) {
   const crestFor = useClubCrest(season);
   return (
     <div className="overflow-x-auto border-y border-border">
@@ -50,15 +60,19 @@ function StandingsBlock({ list, season }: { list: SeasonRow[]; season: string })
             const crest = crestFor(r.team);
             const gd = r.goals_for - r.goals_against;
             const pen = r.penalty ?? 0;
+            const rel = mark && isRelegated(season, r.position);
             return (
-              <tr key={r.id} className="border-b border-border/70 last:border-0 sm:even:bg-surface/50">
+              <tr
+                key={r.id}
+                className={`border-b border-border/70 last:border-0 ${rel ? REL_BG : "sm:even:bg-surface/50"}`}
+              >
                 <td
-                  className={`${stickyCell} left-0 w-8 min-w-8 px-1 py-2.5 text-center font-semibold text-primary sm:px-2 sm:py-3`}
+                  className={`${rel ? stickyCellRel : stickyCell} left-0 w-8 min-w-8 px-1 py-2.5 text-center font-semibold text-primary sm:px-2 sm:py-3`}
                 >
                   {r.position}
                 </td>
                 <td
-                  className={`${stickyCell} left-8 w-11 min-w-11 border-r border-border px-1 py-2.5 sm:w-10 sm:min-w-0 sm:border-r-0 sm:px-0 sm:py-3`}
+                  className={`${rel ? stickyCellRel : stickyCell} left-8 w-11 min-w-11 border-r border-border px-1 py-2.5 sm:w-10 sm:min-w-0 sm:border-r-0 sm:px-0 sm:py-3`}
                 >
                   <Link
                     to="/arhiva/$season/$club"
@@ -112,6 +126,12 @@ function StandingsBlock({ list, season }: { list: SeasonRow[]; season: string })
           })}
         </tbody>
       </table>
+      {mark && list.some((r) => isRelegated(season, r.position)) && (
+        <p className="flex items-center gap-2 border-t border-border px-3 py-2 text-xs text-muted-foreground">
+          <span className={`size-3 rounded-sm ring-1 ring-red-300 dark:ring-red-800 ${REL_BG}`} />
+          Ispali iz lige
+        </p>
+      )}
     </div>
   );
 }
@@ -147,7 +167,7 @@ export function ArchiveTable({ season }: { season: string }) {
   // Obična sezona: jedna tabela
   const tableNames = [...new Set(all.map((r) => r.grp ?? ""))];
   if (tableNames.length === 1) {
-    return <StandingsBlock list={sorted(tableNames[0] ?? "")} season={season} />;
+    return <StandingsBlock list={sorted(tableNames[0] ?? "")} season={season} mark />;
   }
 
   // Sezona s grupama (npr. 1994/95): izbor grupe, pretkolo play-offa, na dnu finalna grupa
