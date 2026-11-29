@@ -1,5 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import type { StandingDTO } from "@/lib/content.functions";
+import { isRelegated, REL_BG } from "@/lib/relegation";
 import { useCrest } from "@/lib/use-crest";
 
 const resultStyle: Record<string, string> = {
@@ -14,6 +15,7 @@ const CURRENT_SEASON = "2026-27";
 // Na mobitelu: # i grb ostaju zaglavljeni lijevo, a ime kluba klizi ispod grba
 const stickyHead = "sticky z-20 bg-surface sm:static sm:bg-transparent";
 const stickyCell = "sticky z-10 bg-card sm:static sm:bg-transparent";
+const stickyCellRel = `sticky z-10 ${REL_BG} sm:static sm:bg-transparent`;
 
 export function StandingsTable({ standings }: { standings: StandingDTO[] }) {
   const crestFor = useCrest();
@@ -54,6 +56,7 @@ export function StandingsTable({ standings }: { standings: StandingDTO[] }) {
           {standings.map((row, index) => {
             const knownGoals = row.played === 0 || row.goalsFor !== 0 || row.goalsAgainst !== 0;
             const crest = crestFor(row.team) || row.crest;
+            const rel = isRelegated(CURRENT_SEASON, index + 1);
             return (
               <tr
                 key={row.id}
@@ -63,15 +66,17 @@ export function StandingsTable({ standings }: { standings: StandingDTO[] }) {
                     params: { season: CURRENT_SEASON, club: row.team },
                   })
                 }
-                className="cursor-pointer border-b border-border/70 last:border-0 hover:bg-muted/40 sm:even:bg-surface/50"
+                className={`cursor-pointer border-b border-border/70 last:border-0 ${
+                  rel ? REL_BG : "hover:bg-muted/40 sm:even:bg-surface/50"
+                }`}
               >
                 <td
-                  className={`${stickyCell} left-0 w-8 min-w-8 px-1 py-2.5 text-center font-semibold text-primary sm:px-2 sm:py-3`}
+                  className={`${rel ? stickyCellRel : stickyCell} left-0 w-8 min-w-8 px-1 py-2.5 text-center font-semibold text-primary sm:px-2 sm:py-3`}
                 >
                   {index + 1}
                 </td>
                 <td
-                  className={`${stickyCell} left-8 w-11 min-w-11 border-r border-border px-1 py-2.5 sm:w-10 sm:min-w-0 sm:border-r-0 sm:px-0 sm:py-3`}
+                  className={`${rel ? stickyCellRel : stickyCell} left-8 w-11 min-w-11 border-r border-border px-1 py-2.5 sm:w-10 sm:min-w-0 sm:border-r-0 sm:px-0 sm:py-3`}
                 >
                   <Link
                     to="/arhiva/$season/$club"
@@ -144,6 +149,12 @@ export function StandingsTable({ standings }: { standings: StandingDTO[] }) {
           })}
         </tbody>
       </table>
+      {standings.some((_, i) => isRelegated(CURRENT_SEASON, i + 1)) && (
+        <p className="flex items-center gap-2 border-t border-border px-3 py-2 text-xs text-muted-foreground">
+          <span className={`size-3 rounded-sm ring-1 ring-red-300 dark:ring-red-800 ${REL_BG}`} />
+          Zona ispadanja
+        </p>
+      )}
     </div>
   );
 }
