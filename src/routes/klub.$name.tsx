@@ -116,9 +116,14 @@ function legTint(score: string): string {
   return "bg-red-500/20";
 }
 
-function flagSrc(flag: string): string {
-  if (!flag) return "";
-  return flag.startsWith("http") ? flag : `https://flagcdn.com/w40/${flag.toLowerCase()}.png`;
+function initials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0] ?? "")
+    .join("")
+    .toUpperCase();
 }
 
 // Prosjek = zbir gledalaca / broj utakmica
@@ -537,12 +542,11 @@ function Klub() {
                   {title}
                 </h3>
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[600px] border-collapse text-sm tabular-nums">
+                  <table className="w-full min-w-[520px] border-collapse text-sm tabular-nums">
                     <thead>
                       <tr className="border-b border-border text-[10px] uppercase text-muted-foreground sm:text-xs">
                         <th className="px-3 py-2 text-left">Sezona</th>
                         <th className="px-2 py-2 text-left">Runda</th>
-                        <th className="px-2 py-2 text-center">Zemlja</th>
                         <th className="px-3 py-2 text-left">Protivnik</th>
                         <th className="px-2 py-2 text-center">Domaćin</th>
                         <th className="px-2 py-2 text-center">Gost</th>
@@ -555,7 +559,6 @@ function Klub() {
                         const first = !seen.has(s);
                         seen.add(s);
                         const oppLogo = crestFor(e.opponent);
-                        const flag = flagSrc(e.opponent_flag);
                         return (
                           <tr key={e.id} className="border-t border-border">
                             {first && (
@@ -567,24 +570,19 @@ function Klub() {
                               </td>
                             )}
                             <td className="px-2 py-2.5">{e.round}</td>
-                            <td className="px-2 py-2.5">
-                              <span className="flex justify-center">
-                                {flag ? (
-                                  <img src={flag} alt="" className="h-4 w-6 shrink-0 object-cover" />
-                                ) : (
-                                  <span className="h-4 w-6" />
-                                )}
-                              </span>
-                            </td>
                             <td className="px-3 py-2.5">
-                              <span className="flex items-center gap-2 font-medium">
-                                {oppLogo && (
+                              <span className="flex items-center gap-2.5 font-medium">
+                                {oppLogo ? (
                                   <img
                                     src={oppLogo}
                                     alt=""
                                     loading="lazy"
-                                    className="size-5 shrink-0 object-contain"
+                                    className="size-7 shrink-0 object-contain"
                                   />
+                                ) : (
+                                  <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-bold text-muted-foreground">
+                                    {initials(e.opponent)}
+                                  </span>
                                 )}
                                 {e.opponent}
                               </span>
