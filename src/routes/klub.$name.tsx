@@ -1,8 +1,7 @@
 import { useState, type ReactNode } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown } from "lucide-react";
-import { ClubMatchesSection } from "@/components/ClubMatchesSection";
 import { ClubPrvaLiga } from "@/components/ClubPrvaLiga";
 import { ClubTopScorers } from "@/components/ClubTopScorers";
 import { LoadError } from "@/components/RouteFallbacks";
@@ -123,28 +122,25 @@ function Klub() {
   const crestFor = useCrest();
   const clubCrest = useClubCrest();
   const [pickComp, setPickComp] = useState<Comp>("liga");
-  const [matchSeason, setMatchSeason] = useState("");
+  const navigate = useNavigate();
   // Telefon: Uspjesi / Trofeji / Najbolji strijelci jedan ispod drugog, otvara se onaj koji izabereš
   const [mobileOpen, setMobileOpen] = useState<string | null>(null);
 
-  // Klik na sezonu u tabeli: izaberi sezonu u dijelu "Utakmice" i klizi do njega
+  // Klik na sezonu otvara novu stranicu: tabela sezone gore, sve utakmice ispod
   const openSeason = (s: string) => {
-    setMatchSeason(ns(s));
-    setTimeout(() => {
-      document.getElementById("utakmice")?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 50);
+    void navigate({ to: "/arhiva/$season/$club", params: { season: ns(s), club: name } });
   };
 
   const SeasonButton = ({ season, note }: { season: string; note?: string }) => (
-    <button
-      type="button"
-      onClick={() => openSeason(season)}
-      title="Prikaži sve utakmice ove sezone"
+    <Link
+      to="/arhiva/$season/$club"
+      params={{ season: ns(season), club: name }}
+      title="Otvori tabelu i sve utakmice ove sezone"
       className="text-left font-semibold text-primary hover:underline"
     >
       {season}
       {note && <span className="ml-1 text-xs font-normal text-muted-foreground">{note}</span>}
-    </button>
+    </Link>
   );
 
   // Kompaktna tabela za mobitel (kao "Pregled po godinama"): sezona, Ut., P, N, I, prosjek
@@ -163,14 +159,11 @@ function Klub() {
         </thead>
         <tbody>
           {rows.map((r) => {
-            const selected = matchSeason !== "" && ns(r.season) === matchSeason;
             return (
               <tr
                 key={r.season}
                 onClick={() => openSeason(r.season)}
-                className={`cursor-pointer border-b border-border/70 last:border-0 ${
-                  selected ? "bg-primary/10 font-semibold" : ""
-                }`}
+                className="cursor-pointer border-b border-border/70 last:border-0"
               >
                 <td className="px-3 py-2.5">
                   <span className="text-primary">{r.season}</span>
@@ -784,16 +777,12 @@ function Klub() {
           </>
         )}
         <p className="border-t border-border px-4 py-2 text-xs text-muted-foreground">
-          Klikni na sezonu da vidiš sve utakmice te sezone ispod.
+          Klikni na sezonu da otvoriš tabelu i sve utakmice te sezone.
         </p>
       </section>
 
       <div className="hidden sm:block">
         <ClubTopScorers name={name} />
-      </div>
-
-      <div className="mt-10">
-        <ClubMatchesSection name={name} season={matchSeason} onSeasonChange={setMatchSeason} />
       </div>
 
       {honours.length === 0 && data && data.achievements.length > 0 && (
