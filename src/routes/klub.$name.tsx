@@ -15,6 +15,7 @@ import { getEuroMatches } from "@/lib/euromatches.functions";
 import { displayClub, sameClub } from "@/lib/club-match";
 import { useCrest } from "@/lib/use-crest";
 import { useClubCrest } from "@/lib/use-club-crest";
+import { useOpponentCrests } from "@/lib/use-opponent-crest";
 import { Att } from "@/components/MemberBlur";
 
 const SUPA = "https://wxyxcfalnqttwchxebpn.supabase.co/storage/v1/object/public/slike/";
@@ -378,6 +379,8 @@ function Klub() {
 
   // ---- Evropa: sve utakmice kluba + statistika po takmičenju ----
   const euroAll = (euro ?? []).filter((e) => sameClub(e.club, name));
+  // Isti izvor grbova kao na stranici Evropa (baza + ono što je već pronađeno)
+  const oppCrest = useOpponentCrests(euroAll.map((e) => e.opponent));
   const euroSeasons = [...new Set(euroAll.map((e) => ns(e.season)))].sort((a, b) =>
     b.localeCompare(a),
   );
@@ -558,7 +561,7 @@ function Klub() {
                         const s = ns(e.season);
                         const first = !seen.has(s);
                         seen.add(s);
-                        const oppLogo = crestFor(e.opponent);
+                        const oppLogo = oppCrest(e.opponent) || clubCrest(e.opponent);
                         return (
                           <tr key={e.id} className="border-t border-border">
                             {first && (
@@ -576,7 +579,8 @@ function Klub() {
                                   <img
                                     src={oppLogo}
                                     alt=""
-                                    loading="lazy"
+                                    loading="eager"
+                                    decoding="async"
                                     className="size-7 shrink-0 object-contain"
                                   />
                                 ) : (
