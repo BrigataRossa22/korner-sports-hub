@@ -12,6 +12,7 @@ import { getCupMatches } from "@/lib/cupmatches.functions";
 import { getEuroMatches, type EuroMatch } from "@/lib/euromatches.functions";
 import { getLeagueMatches } from "@/lib/leaguematches.functions";
 import { getMatchGoals } from "@/lib/matchgoals.functions";
+import { isRelegated, REL_BG } from "@/lib/relegation";
 import { compareGroups } from "@/lib/season-groups";
 import { getSeasonGoals, type SeasonGoal } from "@/lib/seasongoals.functions";
 import { getSeasonMatches, type SeasonMatch } from "@/lib/seasonmatches.functions";
@@ -75,13 +76,16 @@ function SeasonTable({
   list,
   season,
   isMine,
+  mark = false,
 }: {
   list: StRow[];
   season: string;
   isMine: (team: string) => boolean;
+  mark?: boolean;
 }) {
   const crestFor = useClubCrest(season);
   return (
+    <>
     <table className="w-full table-fixed border-collapse text-xs tabular-nums sm:text-sm">
       <thead>
         <tr className="border-b border-border bg-surface text-[10px] uppercase text-muted-foreground sm:text-xs">
@@ -101,12 +105,13 @@ function SeasonTable({
           const me = isMine(r.team);
           const crest = crestFor(r.team);
           const gd = r.gf - r.ga;
+          const rel = mark && isRelegated(season, r.position);
           return (
             <tr
               key={r.id}
               className={`border-b border-border/70 last:border-0 ${
-                me ? "bg-primary/10 font-bold" : ""
-              }`}
+                rel ? REL_BG : me ? "bg-primary/10" : ""
+              } ${me ? "font-bold" : ""}`}
             >
               <td
                 className={`px-1 py-2 text-center sm:px-2 sm:py-2.5 ${
@@ -156,6 +161,13 @@ function SeasonTable({
         })}
       </tbody>
     </table>
+    {mark && list.some((r) => isRelegated(season, r.position)) && (
+      <p className="flex items-center gap-2 border-t border-border px-3 py-2 text-xs text-muted-foreground">
+        <span className={`size-3 rounded-sm ring-1 ring-red-300 dark:ring-red-800 ${REL_BG}`} />
+        {season === CURRENT_SEASON ? "Zona ispadanja" : "Ispali iz lige"}
+      </p>
+    )}
+    </>
   );
 }
 
@@ -415,6 +427,7 @@ function ArhivaKlub() {
               list={stRows.filter((r) => r.grp === g).sort((a, b) => a.position - b.position)}
               season={season}
               isMine={isMine}
+              mark={g === ""}
             />
           </section>
         ))}
