@@ -44,6 +44,10 @@ const COMPETITIONS: { key: EuroMatch["competition"]; title: string }[] = [
   { key: "KPK", title: "Kup pobjednika kupova" },
 ];
 
+const WIN = "text-green-600 dark:text-green-500";
+const DRAW = "text-yellow-600 dark:text-yellow-400";
+const LOSS = "text-red-600 dark:text-red-500";
+
 const ns = (s: string) => s.replace(/[–—]/g, "-").trim();
 
 function flagSrc(flag: string): string {
@@ -66,7 +70,7 @@ type StRow = {
   grp: string;
 };
 
-// Tabela sezone; klub u fokusu je istaknut
+// Tabela sezone (prilagođena mobitelu); klub u fokusu je istaknut
 function SeasonTable({
   list,
   season,
@@ -78,73 +82,80 @@ function SeasonTable({
 }) {
   const crestFor = useClubCrest(season);
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[480px] border-collapse text-sm tabular-nums">
-        <thead>
-          <tr className="border-b border-border bg-surface text-xs uppercase text-muted-foreground">
-            <th className="w-10 px-2 py-2.5 text-center">#</th>
-            <th className="px-2 py-2.5 text-left">Klub</th>
-            <th className="w-10 px-1 py-2.5 text-center">Ut</th>
-            <th className="w-10 px-1 py-2.5 text-center">P</th>
-            <th className="w-10 px-1 py-2.5 text-center">N</th>
-            <th className="w-10 px-1 py-2.5 text-center">I</th>
-            <th className="w-16 px-1 py-2.5 text-center">Golovi</th>
-            <th className="w-12 px-1 py-2.5 text-center">GR</th>
-            <th className="w-12 px-2 py-2.5 text-center">Bod</th>
-          </tr>
-        </thead>
-        <tbody>
-          {list.map((r) => {
-            const me = isMine(r.team);
-            const crest = crestFor(r.team);
-            const gd = r.gf - r.ga;
-            return (
-              <tr
-                key={r.id}
-                className={`border-b border-border/70 last:border-0 ${
-                  me ? "bg-primary/10 font-bold" : ""
+    <table className="w-full table-fixed border-collapse text-xs tabular-nums sm:text-sm">
+      <thead>
+        <tr className="border-b border-border bg-surface text-[10px] uppercase text-muted-foreground sm:text-xs">
+          <th className="w-7 px-1 py-2 text-center sm:w-10 sm:px-2 sm:py-2.5">#</th>
+          <th className="px-1 py-2 text-left sm:px-2 sm:py-2.5">Klub</th>
+          <th className="w-7 px-0.5 py-2 text-center sm:w-10 sm:px-1 sm:py-2.5">Ut</th>
+          <th className={`w-7 px-0.5 py-2 text-center sm:w-10 sm:px-1 sm:py-2.5 ${WIN}`}>P</th>
+          <th className={`w-7 px-0.5 py-2 text-center sm:w-10 sm:px-1 sm:py-2.5 ${DRAW}`}>N</th>
+          <th className={`w-7 px-0.5 py-2 text-center sm:w-10 sm:px-1 sm:py-2.5 ${LOSS}`}>I</th>
+          <th className="hidden w-16 px-1 py-2.5 text-center sm:table-cell">Golovi</th>
+          <th className="hidden w-12 px-1 py-2.5 text-center sm:table-cell">GR</th>
+          <th className="w-9 px-1 py-2 text-center sm:w-12 sm:px-2 sm:py-2.5">Bod</th>
+        </tr>
+      </thead>
+      <tbody>
+        {list.map((r) => {
+          const me = isMine(r.team);
+          const crest = crestFor(r.team);
+          const gd = r.gf - r.ga;
+          return (
+            <tr
+              key={r.id}
+              className={`border-b border-border/70 last:border-0 ${
+                me ? "bg-primary/10 font-bold" : ""
+              }`}
+            >
+              <td
+                className={`px-1 py-2 text-center sm:px-2 sm:py-2.5 ${
+                  me ? "border-l-4 border-primary text-primary" : "border-l-4 border-transparent font-semibold"
                 }`}
               >
-                <td className={`px-2 py-2.5 text-center ${me ? "text-primary" : "font-semibold"}`}>
-                  {r.position}
-                </td>
-                <td className="px-2 py-2.5">
-                  <Link
-                    to="/arhiva/$season/$club"
-                    params={{ season, club: r.team }}
-                    className="flex items-center gap-2 hover:underline"
-                  >
-                    {crest ? (
-                      <img src={crest} alt="" className="size-6 shrink-0 object-contain" />
-                    ) : (
-                      <span className="size-6 shrink-0" />
-                    )}
-                    <span>{r.team}</span>
-                    {r.penalty > 0 && (
-                      <span className="text-xs font-medium text-muted-foreground" title="Oduzeti bodovi">
-                        (−{r.penalty})
-                      </span>
-                    )}
-                  </Link>
-                </td>
-                <td className="px-1 py-2.5 text-center">{r.played}</td>
-                <td className="px-1 py-2.5 text-center">{r.wins}</td>
-                <td className="px-1 py-2.5 text-center">{r.draws}</td>
-                <td className="px-1 py-2.5 text-center">{r.losses}</td>
-                <td className="whitespace-nowrap px-1 py-2.5 text-center">
-                  {r.gf}:{r.ga}
-                </td>
-                <td className="px-1 py-2.5 text-center">
-                  {gd > 0 ? "+" : ""}
-                  {gd}
-                </td>
-                <td className="px-2 py-2.5 text-center font-bold text-primary">{r.points}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+                {r.position}
+              </td>
+              <td className="px-1 py-2 sm:px-2 sm:py-2.5">
+                <Link
+                  to="/arhiva/$season/$club"
+                  params={{ season, club: r.team }}
+                  className="flex min-w-0 items-center gap-1.5 hover:underline sm:gap-2"
+                >
+                  {crest ? (
+                    <img src={crest} alt="" className="size-5 shrink-0 object-contain sm:size-6" />
+                  ) : (
+                    <span className="size-5 shrink-0 sm:size-6" />
+                  )}
+                  <span className="truncate">{r.team}</span>
+                  {r.penalty > 0 && (
+                    <span
+                      className="shrink-0 text-[10px] font-medium text-muted-foreground sm:text-xs"
+                      title="Oduzeti bodovi"
+                    >
+                      (−{r.penalty})
+                    </span>
+                  )}
+                </Link>
+              </td>
+              <td className="px-0.5 py-2 text-center sm:px-1 sm:py-2.5">{r.played}</td>
+              <td className="px-0.5 py-2 text-center sm:px-1 sm:py-2.5">{r.wins}</td>
+              <td className="px-0.5 py-2 text-center sm:px-1 sm:py-2.5">{r.draws}</td>
+              <td className="px-0.5 py-2 text-center sm:px-1 sm:py-2.5">{r.losses}</td>
+              <td className="hidden whitespace-nowrap px-1 py-2.5 text-center sm:table-cell">
+                {r.gf}:{r.ga}
+              </td>
+              <td className="hidden px-1 py-2.5 text-center sm:table-cell">
+                {gd > 0 ? "+" : ""}
+                {gd}
+              </td>
+              <td className="px-1 py-2 text-center font-bold text-primary sm:px-2 sm:py-2.5">
+                {r.points}
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
   );
 }
 
@@ -368,7 +379,7 @@ function ArhivaKlub() {
   const crest = crestFor(club);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:py-12">
+    <div className="mx-auto max-w-6xl px-3 py-6 sm:px-4 sm:py-12">
       <Link
         to="/klub/$name"
         params={{ name: club }}
@@ -376,18 +387,18 @@ function ArhivaKlub() {
       >
         ← Nazad na klub
       </Link>
-      <div className="rule-top mb-5 mt-3 flex items-center gap-4 pt-3">
-        {crest && <img src={crest} alt="" className="size-16 object-contain" />}
-        <div>
+      <div className="rule-top mb-4 mt-3 flex items-center gap-3 pt-3 sm:mb-5 sm:gap-4">
+        {crest && <img src={crest} alt="" className="size-12 shrink-0 object-contain sm:size-16" />}
+        <div className="min-w-0">
           <p className="kicker">Sezona {season}</p>
-          <h1 className="mt-1 font-display text-3xl uppercase sm:text-4xl">{club}</h1>
+          <h1 className="mt-1 font-display text-2xl uppercase leading-tight sm:text-4xl">{club}</h1>
           {finishRow && (
             <p className="mt-1 text-sm font-semibold text-primary">
               {isCurrent ? "Trenutno" : "Završio"} {finishRow.position}. mjesto · {finishRow.points} bodova
             </p>
           )}
           {mine.length > 0 && (
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
               {w} pobjeda · {d} neriješeno · {l} poraza · golovi {gf}:{ga}
             </p>
           )}
@@ -396,8 +407,8 @@ function ArhivaKlub() {
 
       {clubGroups.length > 0 &&
         clubGroups.map((g) => (
-          <section key={g || "liga"} className="mb-6 overflow-hidden rounded-lg border border-border bg-card">
-            <h2 className="border-b border-border px-4 py-3 font-display text-lg font-bold uppercase">
+          <section key={g || "liga"} className="mb-5 overflow-hidden rounded-lg border border-border bg-card sm:mb-6">
+            <h2 className="border-b border-border px-3 py-2.5 font-display text-base font-bold uppercase sm:px-4 sm:py-3 sm:text-lg">
               {g ? g : `Tabela ${season}`}
             </h2>
             <SeasonTable
