@@ -1,5 +1,6 @@
-// Boje redova u tabelama lige: prvak (1. mjesto) svijetlozeleno, ispali svijetlocrveno.
-// Ispadanje se boji samo za sezone navedene ispod (starije od 2002-03 se ne boje).
+// Boje redova u tabelama lige: prvak (1. mjesto) svijetlozeleno, Evropa svijetloplavo,
+// ispali svijetlocrveno. Ispadanje i Evropa se boje samo za sezone navedene ispod
+// (starije od 2002-03 se ne boje).
 function range(a: number, b: number): number[] {
   const out: number[] = [];
   for (let i = a; i <= b; i++) out.push(i);
@@ -7,7 +8,7 @@ function range(a: number, b: number): number[] {
 }
 
 // Ključ je početna godina sezone (2003 = 2003-04)
-const RULES: Record<number, number[]> = {
+const RELEGATED: Record<number, number[]> = {
   2002: range(15, 20),
   2015: range(11, 16),
   2016: [11, 12],
@@ -23,23 +24,64 @@ const RULES: Record<number, number[]> = {
   2026: [9, 10],
 };
 // Od 2003-04 do 2014-15 ispadala su 15. i 16. mjesto
-for (let y = 2003; y <= 2014; y++) RULES[y] = [15, 16];
+for (let y = 2003; y <= 2014; y++) RELEGATED[y] = [15, 16];
 
-export function isRelegated(season: string, position: number): boolean {
-  const y = Number(/\d{4}/.exec(season)?.[0]);
-  if (!y) return false;
-  return RULES[y]?.includes(position) ?? false;
+// Mjesta koja su išla u Evropu (prvak je posebno zelen)
+const EUROPE: Record<number, number[]> = {
+  2002: [2, 3],
+  2003: [2, 6],
+  2004: [3, 12],
+  2005: [2, 12],
+  2006: [2, 4],
+  2007: [2, 4],
+  2008: [2, 4, 6],
+  2009: [2, 3, 4],
+  2010: [2, 3, 4],
+  2011: [2, 3, 4],
+  2012: [2, 6, 9],
+  2013: [2, 3, 4],
+  2014: [2, 3, 6],
+  2015: [2, 3, 7],
+  2016: [2, 3, 7],
+  2017: [2, 3, 4],
+  2018: [2, 3, 5],
+  2019: [2, 3, 4],
+  2020: [2, 3, 4],
+  2021: [2, 3, 5],
+  2022: [2, 3, 4],
+  2023: [2, 3, 4],
+  2024: [2, 3, 4],
+  2025: [2, 3, 4],
+  2026: [2, 3],
+};
+
+function startYear(season: string): number {
+  return Number(/\d{4}/.exec(season)?.[0]);
 }
 
-export type Tone = "champ" | "rel" | "";
+export function isRelegated(season: string, position: number): boolean {
+  const y = startYear(season);
+  if (!y) return false;
+  return RELEGATED[y]?.includes(position) ?? false;
+}
+
+export function isEurope(season: string, position: number): boolean {
+  const y = startYear(season);
+  if (!y) return false;
+  return EUROPE[y]?.includes(position) ?? false;
+}
+
+export type Tone = "champ" | "euro" | "rel" | "";
 
 export function toneOf(season: string, position: number): Tone {
   if (position === 1) return "champ";
-  return isRelegated(season, position) ? "rel" : "";
+  if (isRelegated(season, position)) return "rel";
+  return isEurope(season, position) ? "euro" : "";
 }
 
 // Pune boje (da se vide i ispod zaglavljenih ćelija na mobitelu)
-export const TONE_BG: Record<"champ" | "rel", string> = {
+export const TONE_BG: Record<Exclude<Tone, "">, string> = {
   champ: "bg-green-100 dark:bg-green-950",
+  euro: "bg-sky-100 dark:bg-sky-950",
   rel: "bg-red-100 dark:bg-red-950",
 };
