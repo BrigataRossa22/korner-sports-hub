@@ -2,13 +2,20 @@ import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown } from "lucide-react";
+import { ROUNDS, RoundTable } from "@/components/CupMatches";
 import { LoadError } from "@/components/RouteFallbacks";
 import { TableSkeleton } from "@/components/TableSkeleton";
 import { sameClub } from "@/lib/club-match";
+import { getPublicContent } from "@/lib/content.functions";
+import { getCupGoals } from "@/lib/cupgoals.functions";
+import { getCupMatches } from "@/lib/cupmatches.functions";
+import { getEuroMatches, type EuroMatch } from "@/lib/euromatches.functions";
 import { getLeagueMatches } from "@/lib/leaguematches.functions";
 import { getMatchGoals } from "@/lib/matchgoals.functions";
+import { compareGroups } from "@/lib/season-groups";
 import { getSeasonGoals, type SeasonGoal } from "@/lib/seasongoals.functions";
 import { getSeasonMatches, type SeasonMatch } from "@/lib/seasonmatches.functions";
+import { getSeasonStandings } from "@/lib/seasons.functions";
 import { useClubCrest } from "@/lib/use-club-crest";
 import { Att, Gate, isFreeSeason } from "@/components/MemberBlur";
 
@@ -25,6 +32,121 @@ const CURRENT_SEASON = "2026-27";
 
 const BALL_URL =
   "https://wxyxcfalnqttwchxebpn.supabase.co/storage/v1/object/public/slike/lopta.webp";
+
+type Tab = "liga" | "kup" | "evropa";
+
+const TAB_LABEL: Record<Tab, string> = { liga: "Liga", kup: "Kup BiH", evropa: "Evropa" };
+
+const COMPETITIONS: { key: EuroMatch["competition"]; title: string }[] = [
+  { key: "LP", title: "Liga prvaka" },
+  { key: "LE", title: "Liga Evrope" },
+  { key: "KL", title: "Konferencijska liga" },
+  { key: "KPK", title: "Kup pobjednika kupova" },
+];
+
+const ns = (s: string) => s.replace(/[–—]/g, "-").trim();
+
+function flagSrc(flag: string): string {
+  if (!flag) return "";
+  return flag.startsWith("http") ? flag : `https://flagcdn.com/w40/${flag.toLowerCase()}.png`;
+}
+
+type StRow = {
+  id: string;
+  position: number;
+  team: string;
+  played: number;
+  wins: number;
+  draws: number;
+  losses: number;
+  gf: number;
+  ga: number;
+  points: number;
+  penalty: number;
+  grp: string;
+};
+
+// Tabela sezone; klub u fokusu je istaknut
+function SeasonTable({
+  list,
+  season,
+  isMine,
+}: {
+  list: StRow[];
+  season: string;
+  isMine: (team: string) => boolean;
+}) {
+  const crestFor = useClubCrest(season);
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[480px] border-collapse text-sm tabular-nums">
+        <thead>
+          <tr className="border-b border-border bg-surface text-xs uppercase text-muted-foreground">
+            <th className="w-10 px-2 py-2.5 text-center">#</th>
+            <th className="px-2 py-2.5 text-left">Klub</th>
+            <th className="w-10 px-1 py-2.5 text-center">Ut</th>
+            <th className="w-10 px-1 py-2.5 text-center">P</th>
+            <th className="w-10 px-1 py-2.5 text-center">N</th>
+            <th className="w-10 px-1 py-2.5 text-center">I</th>
+            <th className="w-16 px-1 py-2.5 text-center">Golovi</th>
+            <th className="w-12 px-1 py-2.5 text-center">GR</th>
+            <th className="w-12 px-2 py-2.5 text-center">Bod</th>
+          </tr>
+        </thead>
+        <tbody>
+          {list.map((r) => {
+            const me = isMine(r.team);
+            const crest = crestFor(r.team);
+            const gd = r.gf - r.ga;
+            return (
+              <tr
+                key={r.id}
+                className={`border-b border-border/70 last:border-0 ${
+                  me ? "bg-primary/10 font-bold" : ""
+                }`}
+              >
+                <td className={`px-2 py-2.5 text-center ${me ? "text-primary" : "font-semibold"}`}>
+                  {r.position}
+                </td>
+                <td className="px-2 py-2.5">
+                  <Link
+                    to="/arhiva/$season/$club"
+                    params={{ season, club: r.team }}
+                    className="flex items-center gap-2 hover:underline"
+                  >
+                    {crest ? (
+                      <img src={crest} alt="" className="size-6 shrink-0 object-contain" />
+                    ) : (
+                      <span className="size-6 shrink-0" />
+                    )}
+                    <span>{r.team}</span>
+                    {r.penalty > 0 && (
+                      <span className="text-xs font-medium text-muted-foreground" title="Oduzeti bodovi">
+                        (−{r.penalty})
+                      </span>
+                    )}
+                  </Link>
+                </td>
+                <td className="px-1 py-2.5 text-center">{r.played}</td>
+                <td className="px-1 py-2.5 text-center">{r.wins}</td>
+                <td className="px-1 py-2.5 text-center">{r.draws}</td>
+                <td className="px-1 py-2.5 text-center">{r.losses}</td>
+                <td className="whitespace-nowrap px-1 py-2.5 text-center">
+                  {r.gf}:{r.ga}
+                </td>
+                <td className="px-1 py-2.5 text-center">
+                  {gd > 0 ? "+" : ""}
+                  {gd}
+                </td>
+                <td className="px-2 py-2.5 text-center font-bold text-primary">{r.points}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
 function fmtDate(iso: string | null): string {
   if (!iso) return "—";
@@ -55,6 +177,7 @@ function ArhivaKlub() {
   const { season, club } = Route.useParams();
   const crestFor = useClubCrest();
   const [open, setOpen] = useState<Set<string>>(new Set());
+  const [tab, setTab] = useState<Tab | "">("");
 
   const isCurrent = season === CURRENT_SEASON;
 
@@ -78,6 +201,20 @@ function ArhivaKlub() {
     queryFn: () => getMatchGoals(),
     enabled: isCurrent,
   });
+
+  const { data: pastStand } = useQuery({
+    queryKey: ["season-standings"],
+    queryFn: () => getSeasonStandings(),
+    enabled: !isCurrent,
+  });
+  const { data: curContent } = useQuery({
+    queryKey: ["korner-content"],
+    queryFn: () => getPublicContent(),
+    enabled: isCurrent,
+  });
+  const { data: cup } = useQuery({ queryKey: ["cup-matches"], queryFn: () => getCupMatches() });
+  const { data: cupGoals } = useQuery({ queryKey: ["cup-goals"], queryFn: () => getCupGoals() });
+  const { data: euro } = useQuery({ queryKey: ["euro-matches"], queryFn: () => getEuroMatches() });
 
   const isLoading = isCurrent ? curLoading : pastLoading;
 
@@ -113,6 +250,64 @@ function ArhivaKlub() {
   // Isti klub pod različitim imenima ("Slavija" i "Slavija Sarajevo") se prepoznaje kao isti
   const isMine = (name: string) => sameClub(name, club);
   const mine = (data ?? []).filter((m) => isMine(m.home) || isMine(m.away));
+
+  // Tabela sezone (arhiva ili tekuća tabela)
+  const stRows: StRow[] = isCurrent
+    ? (curContent?.standings ?? []).map((t, i) => ({
+        id: t.id,
+        position: i + 1,
+        team: t.team,
+        played: t.played,
+        wins: t.wins,
+        draws: t.draws,
+        losses: t.losses,
+        gf: t.goalsFor,
+        ga: t.goalsAgainst,
+        points: t.points,
+        penalty: 0,
+        grp: "",
+      }))
+    : (pastStand ?? [])
+        .filter((r) => ns(r.season) === ns(season))
+        .map((r) => ({
+          id: r.id,
+          position: r.position,
+          team: r.team,
+          played: r.played,
+          wins: r.wins,
+          draws: r.draws,
+          losses: r.losses,
+          gf: r.goals_for,
+          ga: r.goals_against,
+          points: r.points,
+          penalty: r.penalty ?? 0,
+          grp: r.grp ?? "",
+        }));
+  // Samo grupe (tabele) u kojima se klub nalazi
+  const clubGroups = [...new Set(stRows.filter((r) => isMine(r.team)).map((r) => r.grp))].sort(
+    compareGroups,
+  );
+  const lastGroup = clubGroups[clubGroups.length - 1];
+  const finishRow =
+    lastGroup === undefined ? null : (stRows.find((r) => r.grp === lastGroup && isMine(r.team)) ?? null);
+
+  // Kup i Evropa za ovu sezonu
+  const cupRows = (cup ?? []).filter(
+    (m) => ns(m.season) === ns(season) && (isMine(m.home) || isMine(m.away)),
+  );
+  const euroRows = (euro ?? [])
+    .filter((e) => ns(e.season) === ns(season) && isMine(e.club))
+    .sort((a, b) => a.sort_order - b.sort_order);
+  const known = new Set(ROUNDS.map((r) => r.key));
+  const extraRounds = [...new Set(cupRows.map((m) => m.round).filter((r) => !known.has(r)))];
+  const cupOrder = [...ROUNDS, ...extraRounds.map((r) => ({ key: r, title: r }))];
+
+  const available: Tab[] = [];
+  if (mine.length > 0) available.push("liga");
+  if (cupRows.length > 0) available.push("kup");
+  if (euroRows.length > 0) available.push("evropa");
+  const active: Tab | "" = tab !== "" && available.includes(tab) ? tab : (available[0] ?? "");
+  const showLeague = active === "liga" || available.length === 0;
   const goals = goalsData ?? [];
 
   let w = 0,
@@ -174,20 +369,23 @@ function ArhivaKlub() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:py-12">
-      {isCurrent ? (
-        <Link to="/tabela" className="text-sm text-muted-foreground hover:underline">
-          ← Nazad na tabelu
-        </Link>
-      ) : (
-        <Link to="/stare-sezone" className="text-sm text-muted-foreground hover:underline">
-          ← Nazad na arhivu sezona
-        </Link>
-      )}
+      <Link
+        to="/klub/$name"
+        params={{ name: club }}
+        className="text-sm text-muted-foreground hover:underline"
+      >
+        ← Nazad na klub
+      </Link>
       <div className="rule-top mb-5 mt-3 flex items-center gap-4 pt-3">
         {crest && <img src={crest} alt="" className="size-16 object-contain" />}
         <div>
           <p className="kicker">Sezona {season}</p>
           <h1 className="mt-1 font-display text-3xl uppercase sm:text-4xl">{club}</h1>
+          {finishRow && (
+            <p className="mt-1 text-sm font-semibold text-primary">
+              {isCurrent ? "Trenutno" : "Završio"} {finishRow.position}. mjesto · {finishRow.points} bodova
+            </p>
+          )}
           {mine.length > 0 && (
             <p className="mt-1 text-sm text-muted-foreground">
               {w} pobjeda · {d} neriješeno · {l} poraza · golovi {gf}:{ga}
@@ -196,6 +394,102 @@ function ArhivaKlub() {
         </div>
       </div>
 
+      {clubGroups.length > 0 &&
+        clubGroups.map((g) => (
+          <section key={g || "liga"} className="mb-6 overflow-hidden rounded-lg border border-border bg-card">
+            <h2 className="border-b border-border px-4 py-3 font-display text-lg font-bold uppercase">
+              {g ? g : `Tabela ${season}`}
+            </h2>
+            <SeasonTable
+              list={stRows.filter((r) => r.grp === g).sort((a, b) => a.position - b.position)}
+              season={season}
+              isMine={isMine}
+            />
+          </section>
+        ))}
+
+      {available.length > 1 && (
+        <div className="mb-4 flex flex-wrap gap-2">
+          {available.map((t) => (
+            <button
+              key={t}
+              type="button"
+              onClick={() => setTab(t)}
+              className={`rounded-md border px-4 py-1.5 font-display text-sm font-semibold uppercase tracking-wide ${
+                active === t
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-card hover:bg-muted"
+              }`}
+            >
+              {TAB_LABEL[t]}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {active === "kup" &&
+        cupOrder.map(({ key, title }) => {
+          const list = cupRows.filter((m) => m.round === key);
+          return list.length ? (
+            <RoundTable key={key} title={title} rows={list} goals={cupGoals ?? []} />
+          ) : null;
+        })}
+
+      {active === "evropa" &&
+        COMPETITIONS.map(({ key, title }) => {
+          const list = euroRows.filter((e) => e.competition === key);
+          if (list.length === 0) return null;
+          return (
+            <section key={key} className="mb-4 rounded-lg border border-border bg-card">
+              <h3 className="border-b border-border px-4 py-3 font-display text-lg font-bold uppercase">
+                {title}
+              </h3>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[620px] text-sm tabular-nums">
+                  <thead>
+                    <tr className="text-xs uppercase text-muted-foreground">
+                      <th className="px-4 py-2 text-left">Runda</th>
+                      <th className="px-4 py-2 text-left">Protivnik</th>
+                      <th className="px-4 py-2 text-center">Domaćin</th>
+                      <th className="px-4 py-2 text-center">Gost</th>
+                      <th className="px-4 py-2 text-center">Ukupno</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {list.map((e) => {
+                      const oppLogo = crestFor(e.opponent);
+                      const flag = oppLogo ? "" : flagSrc(e.opponent_flag);
+                      return (
+                        <tr key={e.id} className="border-t border-border">
+                          <td className="px-4 py-3">{e.round}</td>
+                          <td className="px-4 py-3">
+                            <span className="flex items-center gap-2 font-medium">
+                              {oppLogo && (
+                                <img
+                                  src={oppLogo}
+                                  alt=""
+                                  loading="lazy"
+                                  className="size-6 shrink-0 object-contain"
+                                />
+                              )}
+                              {flag && <img src={flag} alt="" className="h-4 w-6 shrink-0 object-cover" />}
+                              {e.opponent}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-center">{e.home || "—"}</td>
+                          <td className="px-4 py-3 text-center">{e.away || "—"}</td>
+                          <td className="px-4 py-3 text-center font-bold">{e.agg || "—"}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          );
+        })}
+
+      {showLeague && (
       <section className="rounded-lg border border-border bg-card">
         <h2 className="border-b border-border px-4 py-3 font-display text-lg font-bold uppercase">
           Utakmice
@@ -357,6 +651,7 @@ function ArhivaKlub() {
           </div>
         )}
       </section>
+      )}
     </div>
   );
 }
