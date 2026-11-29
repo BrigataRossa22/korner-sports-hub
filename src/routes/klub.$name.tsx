@@ -67,6 +67,13 @@ const COMP_LABEL: Record<Comp, string> = {
   prva: "Prva liga BiH",
 };
 
+const EURO_COMPS: { key: string; title: string }[] = [
+  { key: "LP", title: "Liga prvaka" },
+  { key: "LE", title: "Liga Evrope" },
+  { key: "KL", title: "Konferencijska liga" },
+  { key: "KPK", title: "Kup pobjednika kupova" },
+];
+
 const CUP_ORDER = ["Q1", "Q2", "1/32", "1/16", "1/8", "1/4", "1/2", "Finale"];
 const CUP_TITLE: Record<string, string> = {
   Q1: "Q1",
@@ -100,6 +107,11 @@ function parseScore(score: string): [number, number] | null {
   return m ? [Number(m[1]), Number(m[2])] : null;
 }
 
+function flagSrc(flag: string): string {
+  if (!flag) return "";
+  return flag.startsWith("http") ? flag : `https://flagcdn.com/w40/${flag.toLowerCase()}.png`;
+}
+
 // Prosjek = zbir gledalaca / broj utakmica
 function wavg(sum: number, count: number): number | null {
   return count > 0 ? Math.round(sum / count) : null;
@@ -123,7 +135,7 @@ function Klub() {
   const clubCrest = useClubCrest();
   const [pickComp, setPickComp] = useState<Comp>("liga");
   const navigate = useNavigate();
-  // Telefon: Uspjesi / Trofeji / Najbolji strijelci jedan ispod drugog, otvara se onaj koji izabereš
+  // Uspjesi / Trofeji / Najbolji strijelci / U Evropi jedan ispod drugog, otvara se onaj koji izabereš
   const [mobileOpen, setMobileOpen] = useState<string | null>(null);
 
   // Klik na sezonu otvara novu stranicu: tabela sezone gore, sve utakmice ispod
@@ -350,6 +362,43 @@ function Klub() {
       });
   })();
 
+  // ---- Evropa: sve utakmice kluba + statistika po takmičenju ----
+  const euroAll = (euro ?? []).filter((e) => sameClub(e.club, name));
+  const euroSeasons = [...new Set(euroAll.map((e) => ns(e.season)))].sort((a, b) =>
+    b.localeCompare(a),
+  );
+  const euroStats = EURO_COMPS.map(({ key, title }) => {
+    const list = euroAll.filter((e) => e.competition === key);
+    let w = 0,
+      d = 0,
+      l = 0,
+      gf = 0,
+      ga = 0;
+    for (const e of list) {
+      for (const leg of [e.home, e.away]) {
+        const p = parseScore(leg);
+        if (!p) continue;
+        gf += p[0];
+        ga += p[1];
+        if (p[0] > p[1]) w++;
+        else if (p[0] === p[1]) d++;
+        else l++;
+      }
+    }
+    return {
+      key,
+      title,
+      seasons: new Set(list.map((e) => ns(e.season))).size,
+      played: w + d + l,
+      w,
+      d,
+      l,
+      gf,
+      ga,
+      has: list.length > 0,
+    };
+  }).filter((s) => s.has);
+
   // Prikaži samo takmičenja u kojima je klub igrao
   const availableComps: Comp[] = (["liga", "kup", "evropa", "prva"] as Comp[]).filter((c) => {
     if (c === "liga") return historyLoading || (history ?? []).length > 0;
@@ -375,14 +424,14 @@ function Klub() {
     sumOther((r) => r.attCount),
   );
 
-  // ---- Telefon: stavke menija (Uspjesi, Trofeji, Najbolji strijelci) ----
+  // ---- Meni rubrika (Uspjesi, Trofeji, Najbolji strijelci, U Evropi) ----
   const mobileItems: { id: string; label: string; body: ReactNode }[] = [];
   if (honours.length > 0) {
     mobileItems.push({
       id: "uspjesi",
       label: "Uspjesi",
       body: (
-        <div className="grid gap-y-5 p-4">
+        <div className="grid gap-x-8 gap-y-5 p-4 sm:grid-cols-2 sm:p-5">
           {honours.map((g) => (
             <div key={g.title}>
               <h3 className="font-display text-base font-bold">{g.title}</h3>
@@ -420,23 +469,25 @@ function Klub() {
       id: "trofeji",
       label: "Trofeji",
       body: (
-        <div className="grid gap-2 p-3">
+        <div className="grid gap-2 p-3 sm:grid-cols-2 sm:gap-4 sm:p-4 lg:grid-cols-4">
           {data.trophies.map((t) => (
             <div
               key={t.id}
-              className="flex items-center gap-3 rounded-md border border-border p-2.5"
+              className="flex items-center gap-3 rounded-md border border-border p-2.5 sm:block sm:p-4 sm:text-center"
             >
               {t.image && (
                 <img
                   src={t.image.startsWith("http") ? t.image : `${SUPA}${t.image}`}
                   alt=""
-                  className="h-12 w-10 shrink-0 object-contain"
+                  className="h-12 w-10 shrink-0 object-contain sm:mx-auto sm:h-24 sm:w-auto"
                 />
               )}
               <div className="min-w-0">
-                <p className="font-display text-lg font-bold leading-tight">{t.times}×</p>
+                <p className="font-display text-lg font-bold leading-tight sm:mt-3 sm:text-2xl">
+                  {t.times}×
+                </p>
                 <p className="text-sm font-semibold leading-tight">{t.title}</p>
-                {t.years && <p className="mt-0.5 text-xs text-muted-foreground">{t.years}</p>}
+                {t.years && <p className="mt-0.5 text-xs text-muted-foreground sm:mt-1">{t.years}</p>}
               </div>
             </div>
           ))}
@@ -453,6 +504,139 @@ function Klub() {
       </div>
     ),
   });
+  if (euroAll.length > 0) {
+    mobileItems.push({
+      id: "evropa",
+      label: "U Evropi",
+      body: (
+        <div className="space-y-6 p-3 sm:p-4">
+          {euroSeasons.map((s) => {
+            const inSeason = euroAll
+              .filter((e) => ns(e.season) === s)
+              .sort((a, b) => a.sort_order - b.sort_order);
+            return (
+              <div key={s}>
+                <h3 className="font-display text-base font-bold uppercase text-primary">{s}</h3>
+                {EURO_COMPS.map(({ key, title }) => {
+                  const list = inSeason.filter((e) => e.competition === key);
+                  if (list.length === 0) return null;
+                  return (
+                    <div key={key} className="mt-2 overflow-hidden rounded-md border border-border">
+                      <p className="border-b border-border bg-surface px-3 py-2 text-xs font-semibold uppercase text-muted-foreground">
+                        {title}
+                      </p>
+                      <div className="overflow-x-auto">
+                        <table className="w-full min-w-[460px] text-sm tabular-nums">
+                          <thead>
+                            <tr className="text-[10px] uppercase text-muted-foreground sm:text-xs">
+                              <th className="px-3 py-2 text-left">Runda</th>
+                              <th className="px-3 py-2 text-left">Protivnik</th>
+                              <th className="px-2 py-2 text-center">Domaćin</th>
+                              <th className="px-2 py-2 text-center">Gost</th>
+                              <th className="px-3 py-2 text-center">Ukupno</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {list.map((e) => {
+                              const oppLogo = crestFor(e.opponent);
+                              const flag = oppLogo ? "" : flagSrc(e.opponent_flag);
+                              return (
+                                <tr key={e.id} className="border-t border-border">
+                                  <td className="px-3 py-2.5">{e.round}</td>
+                                  <td className="px-3 py-2.5">
+                                    <span className="flex items-center gap-2 font-medium">
+                                      {oppLogo && (
+                                        <img
+                                          src={oppLogo}
+                                          alt=""
+                                          loading="lazy"
+                                          className="size-5 shrink-0 object-contain"
+                                        />
+                                      )}
+                                      {flag && (
+                                        <img
+                                          src={flag}
+                                          alt=""
+                                          className="h-3.5 w-5 shrink-0 object-cover"
+                                        />
+                                      )}
+                                      {e.opponent}
+                                    </span>
+                                  </td>
+                                  <td className="px-2 py-2.5 text-center">{e.home || "—"}</td>
+                                  <td className="px-2 py-2.5 text-center">{e.away || "—"}</td>
+                                  <td className="px-3 py-2.5 text-center font-bold">{e.agg || "—"}</td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })}
+
+          <div>
+            <h3 className="font-display text-base font-bold uppercase">Statistika po takmičenju</h3>
+            <div className="mt-2 overflow-x-auto rounded-md border border-border">
+              <table className="w-full min-w-[480px] text-sm tabular-nums">
+                <thead>
+                  <tr className="border-b border-border bg-surface text-[10px] uppercase text-muted-foreground sm:text-xs">
+                    <th className="px-3 py-2 text-left">Takmičenje</th>
+                    <th className="px-2 py-2 text-center">Sezona</th>
+                    <th className="px-2 py-2 text-center">Ut.</th>
+                    <th className={`px-2 py-2 text-center ${WIN}`}>P</th>
+                    <th className={`px-2 py-2 text-center ${DRAW}`}>N</th>
+                    <th className={`px-2 py-2 text-center ${LOSS}`}>I</th>
+                    <th className="px-2 py-2 text-center">Golovi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {euroStats.map((s) => (
+                    <tr key={s.key} className="border-t border-border">
+                      <td className="px-3 py-2.5 font-semibold">{s.title}</td>
+                      <td className="px-2 py-2.5 text-center">{s.seasons}</td>
+                      <td className="px-2 py-2.5 text-center">{s.played}</td>
+                      <td className="px-2 py-2.5 text-center">{s.w}</td>
+                      <td className="px-2 py-2.5 text-center">{s.d}</td>
+                      <td className="px-2 py-2.5 text-center">{s.l}</td>
+                      <td className="px-2 py-2.5 text-center">
+                        {s.gf}:{s.ga}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr className="border-t-4 border-foreground/30 bg-surface font-bold">
+                    <td className="px-3 py-2.5 uppercase">Ukupno</td>
+                    <td className="px-2 py-2.5 text-center">{euroSeasons.length}</td>
+                    <td className="px-2 py-2.5 text-center">
+                      {euroStats.reduce((a, s) => a + s.played, 0)}
+                    </td>
+                    <td className="px-2 py-2.5 text-center">
+                      {euroStats.reduce((a, s) => a + s.w, 0)}
+                    </td>
+                    <td className="px-2 py-2.5 text-center">
+                      {euroStats.reduce((a, s) => a + s.d, 0)}
+                    </td>
+                    <td className="px-2 py-2.5 text-center">
+                      {euroStats.reduce((a, s) => a + s.l, 0)}
+                    </td>
+                    <td className="px-2 py-2.5 text-center">
+                      {euroStats.reduce((a, s) => a + s.gf, 0)}:{euroStats.reduce((a, s) => a + s.ga, 0)}
+                    </td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+        </div>
+      ),
+    });
+  }
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:py-12">
@@ -525,8 +709,8 @@ function Klub() {
         </div>
       </section>
 
-      {/* ---- Telefon: Uspjesi, Trofeji i Najbolji strijelci jedan ispod drugog ---- */}
-      <div className="mb-8 space-y-2 sm:hidden">
+      {/* ---- Meni: Uspjesi, Trofeji, Najbolji strijelci, U Evropi (svi ekrani) ---- */}
+      <div className="mb-8 space-y-2">
         {mobileItems.map((it) => {
           const isOpen = mobileOpen === it.id;
           return (
@@ -535,7 +719,7 @@ function Klub() {
                 type="button"
                 aria-expanded={isOpen}
                 onClick={() => setMobileOpen(isOpen ? null : it.id)}
-                className="flex w-full items-center justify-between px-4 py-3.5 font-display text-base font-bold uppercase"
+                className="flex w-full items-center justify-between px-4 py-3.5 font-display text-base font-bold uppercase sm:text-lg"
               >
                 {it.label}
                 <ChevronDown
@@ -549,63 +733,6 @@ function Klub() {
           );
         })}
       </div>
-
-      {honours.length > 0 && (
-        <section className="mb-8 hidden rounded-lg border border-border bg-card sm:block">
-          <h2 className="border-b border-border px-4 py-3 font-display text-lg font-bold uppercase">
-            Uspjesi
-          </h2>
-          <div className="grid gap-x-8 gap-y-5 p-4 sm:grid-cols-2 sm:p-5">
-            {honours.map((g) => (
-              <div key={g.title}>
-                <h3 className="font-display text-base font-bold">{g.title}</h3>
-                <ul className="mt-2 space-y-1.5 border-l-2 border-primary/40 pl-3 text-sm">
-                  {g.items.map((it, i) => (
-                    <li key={i}>
-                      {it.label && <span className="font-semibold">{it.label}</span>}
-                      {it.label && it.value ? ": " : ""}
-                      <span className="text-muted-foreground">{it.value}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {data && data.trophies.length > 0 && (
-        <section className="hidden rounded-lg border border-border bg-card sm:block">
-          <h2 className="border-b border-border px-4 py-3 font-display text-lg font-bold uppercase">
-            Trofeji
-          </h2>
-          <div className="grid gap-2 p-3 sm:grid-cols-2 sm:gap-4 sm:p-4 lg:grid-cols-4">
-            {data.trophies.map((t) => (
-              <div
-                key={t.id}
-                className="flex items-center gap-3 rounded-md border border-border p-2.5 sm:block sm:p-4 sm:text-center"
-              >
-                {t.image && (
-                  <img
-                    src={t.image.startsWith("http") ? t.image : `${SUPA}${t.image}`}
-                    alt=""
-                    className="h-12 w-10 shrink-0 object-contain sm:mx-auto sm:h-24 sm:w-auto"
-                  />
-                )}
-                <div className="min-w-0">
-                  <p className="font-display text-lg font-bold leading-tight sm:mt-3 sm:text-2xl">
-                    {t.times}×
-                  </p>
-                  <p className="text-sm font-semibold leading-tight">{t.title}</p>
-                  {t.years && (
-                    <p className="mt-0.5 text-xs text-muted-foreground sm:mt-1">{t.years}</p>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
 
       <section className="mt-10 rounded-lg border border-border bg-card">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
@@ -635,7 +762,7 @@ function Klub() {
             <p className="px-4 py-6 text-sm text-muted-foreground">Još nema podataka.</p>
           ) : (
             <>
-              {/* ---- Mobitel: kompaktna tabela, klik otvara utakmice ispod ---- */}
+              {/* ---- Mobitel: kompaktna tabela, klik otvara stranicu sezone ---- */}
               <MobileSeasonTable
                 rows={history.map((r) => ({
                   season: r.season,
@@ -711,7 +838,7 @@ function Klub() {
           </p>
         ) : (
           <>
-            {/* ---- Mobitel: kompaktna tabela, klik otvara utakmice ispod ---- */}
+            {/* ---- Mobitel: kompaktna tabela, klik otvara stranicu sezone ---- */}
             <MobileSeasonTable
               rows={otherRows.map((r) => ({
                 season: r.season,
@@ -780,25 +907,6 @@ function Klub() {
           Klikni na sezonu da otvoriš tabelu i sve utakmice te sezone.
         </p>
       </section>
-
-      <div className="hidden sm:block">
-        <ClubTopScorers name={name} />
-      </div>
-
-      {honours.length === 0 && data && data.achievements.length > 0 && (
-        <section className="mt-10 hidden rounded-lg border border-border bg-card sm:block">
-          <h2 className="border-b border-border px-4 py-3 font-display text-lg font-bold uppercase">
-            Uspjesi
-          </h2>
-          <ul className="space-y-2 p-4 text-sm">
-            {data.achievements.map((a) => (
-              <li key={a.id} className="border-b border-border pb-2 last:border-0">
-                {a.text}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
     </div>
   );
 }
