@@ -107,6 +107,15 @@ function parseScore(score: string): [number, number] | null {
   return m ? [Number(m[1]), Number(m[2])] : null;
 }
 
+// Boja ćelije rezultata (naš klub je prvi broj): pobjeda zeleno, remi žuto, poraz crveno
+function legTint(score: string): string {
+  const p = parseScore(score);
+  if (!p) return "";
+  if (p[0] > p[1]) return "bg-green-500/20";
+  if (p[0] === p[1]) return "bg-yellow-400/25";
+  return "bg-red-500/20";
+}
+
 function flagSrc(flag: string): string {
   if (!flag) return "";
   return flag.startsWith("http") ? flag : `https://flagcdn.com/w40/${flag.toLowerCase()}.png`;
@@ -510,71 +519,89 @@ function Klub() {
       label: "U Evropi",
       body: (
         <div className="space-y-6 p-3 sm:p-4">
-          {euroSeasons.map((s) => {
-            const inSeason = euroAll
-              .filter((e) => ns(e.season) === s)
-              .sort((a, b) => a.sort_order - b.sort_order);
+          {EURO_COMPS.map(({ key, title }) => {
+            // Redom od najstarije sezone, unutar sezone po rundama
+            const list = euroAll
+              .filter((e) => e.competition === key)
+              .sort((a, b) => ns(a.season).localeCompare(ns(b.season)) || a.sort_order - b.sort_order);
+            if (list.length === 0) return null;
+            const seasonCount = new Map<string, number>();
+            for (const e of list) {
+              const s = ns(e.season);
+              seasonCount.set(s, (seasonCount.get(s) ?? 0) + 1);
+            }
+            const seen = new Set<string>();
             return (
-              <div key={s}>
-                <h3 className="font-display text-base font-bold uppercase text-primary">{s}</h3>
-                {EURO_COMPS.map(({ key, title }) => {
-                  const list = inSeason.filter((e) => e.competition === key);
-                  if (list.length === 0) return null;
-                  return (
-                    <div key={key} className="mt-2 overflow-hidden rounded-md border border-border">
-                      <p className="border-b border-border bg-surface px-3 py-2 text-xs font-semibold uppercase text-muted-foreground">
-                        {title}
-                      </p>
-                      <div className="overflow-x-auto">
-                        <table className="w-full min-w-[460px] text-sm tabular-nums">
-                          <thead>
-                            <tr className="text-[10px] uppercase text-muted-foreground sm:text-xs">
-                              <th className="px-3 py-2 text-left">Runda</th>
-                              <th className="px-3 py-2 text-left">Protivnik</th>
-                              <th className="px-2 py-2 text-center">Domaćin</th>
-                              <th className="px-2 py-2 text-center">Gost</th>
-                              <th className="px-3 py-2 text-center">Ukupno</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {list.map((e) => {
-                              const oppLogo = crestFor(e.opponent);
-                              const flag = oppLogo ? "" : flagSrc(e.opponent_flag);
-                              return (
-                                <tr key={e.id} className="border-t border-border">
-                                  <td className="px-3 py-2.5">{e.round}</td>
-                                  <td className="px-3 py-2.5">
-                                    <span className="flex items-center gap-2 font-medium">
-                                      {oppLogo && (
-                                        <img
-                                          src={oppLogo}
-                                          alt=""
-                                          loading="lazy"
-                                          className="size-5 shrink-0 object-contain"
-                                        />
-                                      )}
-                                      {flag && (
-                                        <img
-                                          src={flag}
-                                          alt=""
-                                          className="h-3.5 w-5 shrink-0 object-cover"
-                                        />
-                                      )}
-                                      {e.opponent}
-                                    </span>
-                                  </td>
-                                  <td className="px-2 py-2.5 text-center">{e.home || "—"}</td>
-                                  <td className="px-2 py-2.5 text-center">{e.away || "—"}</td>
-                                  <td className="px-3 py-2.5 text-center font-bold">{e.agg || "—"}</td>
-                                </tr>
-                              );
-                            })}
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-                  );
-                })}
+              <div key={key} className="overflow-hidden rounded-md border border-border">
+                <h3 className="border-b border-border bg-surface px-3 py-2.5 font-display text-base font-bold uppercase">
+                  {title}
+                </h3>
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[600px] border-collapse text-sm tabular-nums">
+                    <thead>
+                      <tr className="border-b border-border text-[10px] uppercase text-muted-foreground sm:text-xs">
+                        <th className="px-3 py-2 text-left">Sezona</th>
+                        <th className="px-2 py-2 text-left">Runda</th>
+                        <th className="px-2 py-2 text-center">Zemlja</th>
+                        <th className="px-3 py-2 text-left">Protivnik</th>
+                        <th className="px-2 py-2 text-center">Domaćin</th>
+                        <th className="px-2 py-2 text-center">Gost</th>
+                        <th className="px-3 py-2 text-center">Ukupno</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {list.map((e) => {
+                        const s = ns(e.season);
+                        const first = !seen.has(s);
+                        seen.add(s);
+                        const oppLogo = crestFor(e.opponent);
+                        const flag = flagSrc(e.opponent_flag);
+                        return (
+                          <tr key={e.id} className="border-t border-border">
+                            {first && (
+                              <td
+                                rowSpan={seasonCount.get(s) ?? 1}
+                                className="border-r border-border bg-surface px-3 py-2.5 align-middle font-semibold text-primary"
+                              >
+                                {s}
+                              </td>
+                            )}
+                            <td className="px-2 py-2.5">{e.round}</td>
+                            <td className="px-2 py-2.5">
+                              <span className="flex justify-center">
+                                {flag ? (
+                                  <img src={flag} alt="" className="h-4 w-6 shrink-0 object-cover" />
+                                ) : (
+                                  <span className="h-4 w-6" />
+                                )}
+                              </span>
+                            </td>
+                            <td className="px-3 py-2.5">
+                              <span className="flex items-center gap-2 font-medium">
+                                {oppLogo && (
+                                  <img
+                                    src={oppLogo}
+                                    alt=""
+                                    loading="lazy"
+                                    className="size-5 shrink-0 object-contain"
+                                  />
+                                )}
+                                {e.opponent}
+                              </span>
+                            </td>
+                            <td className={`px-2 py-2.5 text-center ${legTint(e.home)}`}>
+                              {e.home || "—"}
+                            </td>
+                            <td className={`px-2 py-2.5 text-center ${legTint(e.away)}`}>
+                              {e.away || "—"}
+                            </td>
+                            <td className="px-3 py-2.5 text-center font-bold">{e.agg || "—"}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             );
           })}
