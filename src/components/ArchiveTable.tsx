@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { SeasonRounds } from "@/components/SeasonRounds";
+import { TableLegend } from "@/components/TableLegend";
 import { TableSkeleton } from "@/components/TableSkeleton";
-import { isRelegated, REL_BG } from "@/lib/relegation";
+import { toneOf, TONE_BG, type Tone } from "@/lib/relegation";
 import { compareGroups, groupRank } from "@/lib/season-groups";
 import { getSeasonMatches } from "@/lib/seasonmatches.functions";
 import { getSeasonStandings, type SeasonRow } from "@/lib/seasons.functions";
@@ -22,7 +23,7 @@ export function useSeasons() {
 // Na mobitelu: # i grb ostaju zaglavljeni lijevo, a ime kluba klizi ispod grba
 const stickyHead = "sticky z-20 bg-surface sm:static sm:bg-transparent";
 const stickyCell = "sticky z-10 bg-card sm:static sm:bg-transparent";
-const stickyCellRel = `sticky z-10 ${REL_BG} sm:static sm:bg-transparent`;
+const stickyTone = (t: Exclude<Tone, "">) => `sticky z-10 ${TONE_BG[t]} sm:static sm:bg-transparent`;
 
 function StandingsBlock({
   list,
@@ -60,19 +61,19 @@ function StandingsBlock({
             const crest = crestFor(r.team);
             const gd = r.goals_for - r.goals_against;
             const pen = r.penalty ?? 0;
-            const rel = mark && isRelegated(season, r.position);
+            const tone: Tone = mark ? toneOf(season, r.position) : "";
             return (
               <tr
                 key={r.id}
-                className={`border-b border-border/70 last:border-0 ${rel ? REL_BG : "sm:even:bg-surface/50"}`}
+                className={`border-b border-border/70 last:border-0 ${tone ? TONE_BG[tone] : "sm:even:bg-surface/50"}`}
               >
                 <td
-                  className={`${rel ? stickyCellRel : stickyCell} left-0 w-8 min-w-8 px-1 py-2.5 text-center font-semibold text-primary sm:px-2 sm:py-3`}
+                  className={`${tone ? stickyTone(tone) : stickyCell} left-0 w-8 min-w-8 px-1 py-2.5 text-center font-semibold text-primary sm:px-2 sm:py-3`}
                 >
                   {r.position}
                 </td>
                 <td
-                  className={`${rel ? stickyCellRel : stickyCell} left-8 w-11 min-w-11 border-r border-border px-1 py-2.5 sm:w-10 sm:min-w-0 sm:border-r-0 sm:px-0 sm:py-3`}
+                  className={`${tone ? stickyTone(tone) : stickyCell} left-8 w-11 min-w-11 border-r border-border px-1 py-2.5 sm:w-10 sm:min-w-0 sm:border-r-0 sm:px-0 sm:py-3`}
                 >
                   <Link
                     to="/arhiva/$season/$club"
@@ -126,12 +127,7 @@ function StandingsBlock({
           })}
         </tbody>
       </table>
-      {mark && list.some((r) => isRelegated(season, r.position)) && (
-        <p className="flex items-center gap-2 border-t border-border px-3 py-2 text-xs text-muted-foreground">
-          <span className={`size-3 rounded-sm ring-1 ring-red-300 dark:ring-red-800 ${REL_BG}`} />
-          Ispali iz lige
-        </p>
-      )}
+      {mark && <TableLegend season={season} positions={list.map((r) => r.position)} />}
     </div>
   );
 }
