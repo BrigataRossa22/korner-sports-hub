@@ -1,7 +1,7 @@
 import { ArticleRow } from "@/components/ArticleCard";
 import { mostRead } from "@/lib/content";
 import type { PublicContent } from "@/lib/content.functions";
-import { isRelegated, REL_BG } from "@/lib/relegation";
+import { toneOf, TONE_BG } from "@/lib/relegation";
 import { useClubCrest } from "@/lib/use-club-crest";
 import { Link } from "@tanstack/react-router";
 
@@ -57,11 +57,12 @@ export function Sidebar({ content }: { content: PublicContent }) {
             {content.standings.map((standing, index) => {
               const crest = crestFor(standing.team);
               const gd = standing.goalsFor - standing.goalsAgainst;
+              const tone = toneOf("2026-27", index + 1);
               return (
                 <tr
                   key={standing.id}
                   className={`border-b border-border last:border-0 ${
-                    isRelegated("2026-27", index + 1) ? REL_BG : ""
+                    tone ? TONE_BG[tone] : ""
                   }`}
                 >
                   <td className="py-3 pl-4 font-semibold">{index + 1}</td>
