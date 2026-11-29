@@ -1,5 +1,5 @@
-// Ko ispada iz lige: mjesta u tabeli koja znače ispadanje, po sezonama.
-// Sezone koje nisu navedene (starije od 2002-03) se ne boje.
+// Boje redova u tabelama lige: prvak (1. mjesto) svijetlozeleno, ispali svijetlocrveno.
+// Ispadanje se boji samo za sezone navedene ispod (starije od 2002-03 se ne boje).
 function range(a: number, b: number): number[] {
   const out: number[] = [];
   for (let i = a; i <= b; i++) out.push(i);
@@ -31,5 +31,15 @@ export function isRelegated(season: string, position: number): boolean {
   return RULES[y]?.includes(position) ?? false;
 }
 
-// Svijetlocrvena pozadina reda (puna boja, da se vidi i ispod zaglavljenih ćelija)
-export const REL_BG = "bg-red-100 dark:bg-red-950";
+export type Tone = "champ" | "rel" | "";
+
+export function toneOf(season: string, position: number): Tone {
+  if (position === 1) return "champ";
+  return isRelegated(season, position) ? "rel" : "";
+}
+
+// Pune boje (da se vide i ispod zaglavljenih ćelija na mobitelu)
+export const TONE_BG: Record<"champ" | "rel", string> = {
+  champ: "bg-green-100 dark:bg-green-950",
+  rel: "bg-red-100 dark:bg-red-950",
+};
