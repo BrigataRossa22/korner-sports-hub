@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronDown } from "lucide-react";
 import { ROUNDS, RoundTable } from "@/components/CupMatches";
 import { LoadError } from "@/components/RouteFallbacks";
+import { TableLegend } from "@/components/TableLegend";
 import { TableSkeleton } from "@/components/TableSkeleton";
 import { sameClub } from "@/lib/club-match";
 import { getPublicContent } from "@/lib/content.functions";
@@ -12,7 +13,7 @@ import { getCupMatches } from "@/lib/cupmatches.functions";
 import { getEuroMatches, type EuroMatch } from "@/lib/euromatches.functions";
 import { getLeagueMatches } from "@/lib/leaguematches.functions";
 import { getMatchGoals } from "@/lib/matchgoals.functions";
-import { isRelegated, REL_BG } from "@/lib/relegation";
+import { toneOf, TONE_BG } from "@/lib/relegation";
 import { compareGroups } from "@/lib/season-groups";
 import { getSeasonGoals, type SeasonGoal } from "@/lib/seasongoals.functions";
 import { getSeasonMatches, type SeasonMatch } from "@/lib/seasonmatches.functions";
@@ -105,12 +106,12 @@ function SeasonTable({
           const me = isMine(r.team);
           const crest = crestFor(r.team);
           const gd = r.gf - r.ga;
-          const rel = mark && isRelegated(season, r.position);
+          const tone = mark ? toneOf(season, r.position) : "";
           return (
             <tr
               key={r.id}
               className={`border-b border-border/70 last:border-0 ${
-                rel ? REL_BG : me ? "bg-primary/10" : ""
+                tone ? TONE_BG[tone] : me ? "bg-primary/10" : ""
               } ${me ? "font-bold" : ""}`}
             >
               <td
@@ -161,11 +162,12 @@ function SeasonTable({
         })}
       </tbody>
     </table>
-    {mark && list.some((r) => isRelegated(season, r.position)) && (
-      <p className="flex items-center gap-2 border-t border-border px-3 py-2 text-xs text-muted-foreground">
-        <span className={`size-3 rounded-sm ring-1 ring-red-300 dark:ring-red-800 ${REL_BG}`} />
-        {season === CURRENT_SEASON ? "Zona ispadanja" : "Ispali iz lige"}
-      </p>
+    {mark && (
+      <TableLegend
+        season={season}
+        positions={list.map((r) => r.position)}
+        current={season === CURRENT_SEASON}
+      />
     )}
     </>
   );
