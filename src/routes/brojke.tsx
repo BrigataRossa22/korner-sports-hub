@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { PlayerAvatar } from "@/components/PlayerAvatar";
 import { TableSkeleton } from "@/components/TableSkeleton";
 import { getBrojke, type TopRow } from "@/lib/brojke.functions";
 import { useClubCrest } from "@/lib/use-club-crest";
@@ -72,20 +73,23 @@ function TopTable({
                     {rank}
                   </td>
                   <td className="px-2 py-2.5">
-                    <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                      {linkPlayers ? (
-                        <Link
-                          to="/igrac/$name"
-                          params={{ name: r.name }}
-                          title="Prikaži sve golove"
-                          className={`font-semibold hover:underline ${rank <= 3 ? "text-primary" : ""}`}
-                        >
-                          {r.name}
-                        </Link>
-                      ) : (
-                        <span className={`font-semibold ${rank <= 3 ? "text-primary" : ""}`}>{r.name}</span>
-                      )}
-                      <ClubCrests clubs={r.clubs} crestFor={crestFor} />
+                    <span className="flex items-center gap-3">
+                      <PlayerAvatar name={r.name} />
+                      <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        {linkPlayers ? (
+                          <Link
+                            to="/igrac/$name"
+                            params={{ name: r.name }}
+                            title="Prikaži sve golove"
+                            className={`font-semibold hover:underline ${rank <= 3 ? "text-primary" : ""}`}
+                          >
+                            {r.name}
+                          </Link>
+                        ) : (
+                          <span className={`font-semibold ${rank <= 3 ? "text-primary" : ""}`}>{r.name}</span>
+                        )}
+                        <ClubCrests clubs={r.clubs} crestFor={crestFor} />
+                      </span>
                     </span>
                   </td>
                   <td className="px-3 py-2.5 text-right text-base font-bold">{r.count}</td>
