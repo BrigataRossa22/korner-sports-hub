@@ -358,6 +358,24 @@ function ArhivaKlub() {
     else l++;
   }
 
+  // Strijelci kluba u ovoj sezoni (autogolovi se ne računaju)
+  const scorers = (() => {
+    const map = new Map<string, { name: string; goals: number; pens: number }>();
+    for (const g of goals) {
+      if (g.kind === "o") continue;
+      const team = g.side === "H" ? g.home : g.away;
+      if (!isMine(team)) continue;
+      const name = g.player.trim();
+      if (!name) continue;
+      const key = name.toLowerCase();
+      const cur = map.get(key) ?? { name, goals: 0, pens: 0 };
+      cur.goals++;
+      if (g.kind === "p") cur.pens++;
+      map.set(key, cur);
+    }
+    return [...map.values()].sort((a, b) => b.goals - a.goals || a.name.localeCompare(b.name, "bs"));
+  })();
+
   const pill: Record<string, string> = {
     W: "bg-green-500/30 text-green-700 dark:text-green-300",
     D: "bg-yellow-400/30 text-yellow-700 dark:text-yellow-300",
@@ -677,6 +695,48 @@ function ArhivaKlub() {
           </div>
         )}
       </section>
+      )}
+
+      {showLeague && scorers.length > 0 && (
+        <section className="mt-6 overflow-hidden rounded-lg border border-border bg-card">
+          <h2 className="border-b border-border px-4 py-3 font-display text-lg font-bold uppercase">
+            Strijelci
+          </h2>
+          <table className="w-full table-fixed border-collapse text-sm tabular-nums">
+            <thead>
+              <tr className="border-b border-border bg-surface text-xs uppercase text-muted-foreground">
+                <th className="w-10 px-2 py-2.5 text-center">#</th>
+                <th className="px-2 py-2.5 text-left">Igrač</th>
+                <th className="w-24 px-2 py-2.5 text-center">Golova</th>
+              </tr>
+            </thead>
+            <tbody>
+              {scorers.map((s, i) => (
+                <tr key={s.name} className="border-b border-border/70 last:border-0">
+                  <td className="px-2 py-2.5 text-center font-semibold text-primary">{i + 1}</td>
+                  <td className="truncate px-2 py-2.5 font-semibold">
+                    <Gate free={isFreeSeason(season)} fake="Ime Prezime">
+                      {s.name}
+                    </Gate>
+                    {s.pens > 0 && (
+                      <span className="ml-1.5 text-xs font-normal text-muted-foreground">
+                        ({s.pens} pen.)
+                      </span>
+                    )}
+                  </td>
+                  <td className="px-2 py-2.5 text-center font-bold">{s.goals}</td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr className="border-t-4 border-foreground/30 bg-surface font-bold">
+                <td className="px-2 py-2.5" />
+                <td className="px-2 py-2.5 uppercase">Ukupno</td>
+                <td className="px-2 py-2.5 text-center">{scorers.reduce((a, s) => a + s.goals, 0)}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </section>
       )}
     </div>
   );
