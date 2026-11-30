@@ -11,8 +11,6 @@ export const Route = createFileRoute("/brojke")({
   component: BrojkePage,
 });
 
-type Mode = "liga" | "kup";
-
 // Grbovi svih klubova za koje je igrač postigao gol (ili asistirao), redom kako je mijenjao klubove
 function ClubCrests({ clubs, crestFor }: { clubs: string[]; crestFor: (club: string) => string }) {
   const seen = new Set<string>();
@@ -37,14 +35,12 @@ function TopTable({
   title,
   unit,
   rows,
-  tabs,
   linkPlayers,
   photos = true,
 }: {
   title: string;
   unit: string;
   rows: TopRow[];
-  tabs?: React.ReactNode;
   linkPlayers?: boolean;
   photos?: boolean;
 }) {
@@ -53,7 +49,6 @@ function TopTable({
     <section className="overflow-hidden rounded-xl border border-border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-4 py-3">
         <h2 className="font-display text-lg font-bold uppercase">{title}</h2>
-        {tabs}
       </div>
       {rows.length === 0 ? (
         <p className="px-4 py-8 text-center text-muted-foreground">Još nema podataka.</p>
@@ -111,30 +106,11 @@ function BrojkePage() {
     queryFn: () => getBrojke(),
     staleTime: 60 * 60 * 1000,
   });
-  const [mode, setMode] = useState<Mode>("liga");
   const [seasonSel, setSeasonSel] = useState("");
 
-  // Sezone za izbor (najnovija prva); ako izabrane sezone nema u ovom takmičenju, prikazuje se ukupno
-  const seasonList = data ? [...(mode === "liga" ? data.seasons : data.cupSeasons)].reverse() : [];
-  // Ukupno je samo za ligu; Kup BiH se gleda po sezonama (zadano: najnovija)
-  const season = seasonList.includes(seasonSel) ? seasonSel : mode === "kup" ? (seasonList[0] ?? "") : "";
-
-  const tabs = (
-    <div className="flex gap-1">
-      {(["liga", "kup"] as Mode[]).map((m) => (
-        <button
-          key={m}
-          type="button"
-          onClick={() => setMode(m)}
-          className={`rounded-full px-3 py-1 text-xs font-semibold uppercase ${
-            mode === m ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground"
-          }`}
-        >
-          {m === "liga" ? "Liga" : "Kup BiH"}
-        </button>
-      ))}
-    </div>
-  );
+  // Sezone za izbor (najnovija prva); ako izabrane sezone nema, prikazuje se ukupno
+  const seasonList = data ? [...data.seasons].reverse() : [];
+  const season = seasonList.includes(seasonSel) ? seasonSel : "";
 
   const picker = (
     <label className="mb-5 flex flex-wrap items-center gap-3">
@@ -144,7 +120,7 @@ function BrojkePage() {
         onChange={(e) => setSeasonSel(e.target.value)}
         className="rounded-md border border-border bg-card px-3 py-2 text-sm font-semibold"
       >
-        {mode === "liga" && <option value="">Ukupno</option>}
+        <option value="">Ukupno</option>
         {seasonList.map((s) => (
           <option key={s} value={s}>
             {s}
@@ -154,25 +130,16 @@ function BrojkePage() {
     </label>
   );
 
-  const cupFrom = data?.cupSeasons[0];
-  const cupTo = data?.cupSeasons[data.cupSeasons.length - 1];
-
   return (
     <main className="mx-auto max-w-6xl px-4 py-8">
       <p className="text-xs font-semibold uppercase tracking-wider text-primary">Statistika</p>
       <h1 className="font-display text-3xl font-bold uppercase">Brojke</h1>
       <p className="mb-6 mt-1 text-sm text-muted-foreground">
         {season
-          ? `Najbolji strijelci${mode === "liga" ? " i asistenti" : ""} sezone ${season}`
-          : mode === "liga"
-            ? "Svi ligaški golovi i asistencije od 2002-03 do 2026-27 · klikni na igrača da vidiš sve njegove golove"
-            : "Svi golovi u Kupu BiH"}
+          ? `Najbolji strijelci i asistenti sezone ${season}`
+          : "Svi ligaški golovi i asistencije od 2002-03 do 2026-27 · klikni na igrača da vidiš sve njegove golove"}
         {data && !season
-          ? mode === "liga"
-            ? ` · u obračunu ${data.seasons.length} ${data.seasons.length === 1 ? "sezona" : "sezona"}, ${data.goalsTotal} golova`
-            : cupFrom && cupTo
-              ? ` · sezone ${cupFrom === cupTo ? cupFrom : `${cupFrom} do ${cupTo}`}, ${data.cupGoalsTotal} golova`
-              : ""
+          ? ` · u obračunu ${data.seasons.length} ${data.seasons.length === 1 ? "sezona" : "sezona"}, ${data.goalsTotal} golova`
           : ""}
       </p>
 
@@ -185,32 +152,17 @@ function BrojkePage() {
       ) : (
         <div className="grid gap-6 lg:grid-cols-2">
           <TopTable
-            title={
-              season
-                ? `Top 10 strijelaca · ${mode === "liga" ? "Liga" : "Kup BiH"} ${season}`
-                : mode === "liga"
-                  ? "Top 25 strijelaca · Liga"
-                  : "Top 25 strijelaca · Kup BiH"
-            }
+            title={season ? `Top 10 strijelaca · Liga ${season}` : "Top 25 strijelaca · Liga"}
             unit="Golova"
-            rows={
-              season
-                ? ((mode === "liga" ? data.scorersBySeason : data.cupBySeason)[season] ?? [])
-                : mode === "liga"
-                  ? data.scorers
-                  : data.cupScorers
-            }
-            tabs={tabs}
-            linkPlayers={mode === "liga"}
+            rows={season ? (data.scorersBySeason[season] ?? []) : data.scorers}
+            linkPlayers
             photos={!season}
           />
           <TopTable
-            title={
-              season && mode === "liga" ? `Top 10 asistenata · Liga ${season}` : "Top 25 asistenata · Liga"
-            }
+            title={season ? `Top 10 asistenata · Liga ${season}` : "Top 25 asistenata · Liga"}
             unit="Asistencija"
-            rows={season && mode === "liga" ? (data.assistsBySeason[season] ?? []) : data.assists}
-            photos={!(season && mode === "liga")}
+            rows={season ? (data.assistsBySeason[season] ?? []) : data.assists}
+            photos={!season}
           />
         </div>
       )}
