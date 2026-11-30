@@ -111,6 +111,8 @@ function BrojkePage() {
   // Sezone za izbor (najnovija prva); ako izabrane sezone nema, prikazuje se ukupno
   const seasonList = data ? [...data.seasons].reverse() : [];
   const season = seasonList.includes(seasonSel) ? seasonSel : "";
+  // Za sezone 2002-03 do 2008-09 nema podataka o asistencijama
+  const noAssists = season !== "" && season <= "2008-09";
 
   const picker = (
     <label className="mb-5 flex flex-wrap items-center gap-3">
@@ -136,10 +138,10 @@ function BrojkePage() {
       <h1 className="font-display text-3xl font-bold uppercase">Brojke</h1>
       <p className="mb-6 mt-1 text-sm text-muted-foreground">
         {season
-          ? `Najbolji strijelci i asistenti sezone ${season}`
+          ? `Najbolji strijelci${noAssists ? "" : " i asistenti"} sezone ${season}`
           : "Svi ligaški golovi i asistencije od 2002-03 do 2026-27 · klikni na igrača da vidiš sve njegove golove"}
         {data && !season
-          ? ` · u obračunu ${data.seasons.length} ${data.seasons.length === 1 ? "sezona" : "sezona"}, ${data.goalsTotal} golova`
+          ? ` · u obračunu ${data.seasons.length} ${data.seasons.length === 1 ? "sezona" : "sezona"}, ${data.goalsTotal} golova · asistencije se vode od 2009-10`
           : ""}
       </p>
 
@@ -150,7 +152,7 @@ function BrojkePage() {
           <TableSkeleton rows={10} cols={3} />
         </div>
       ) : (
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className={`grid gap-6 ${noAssists ? "" : "lg:grid-cols-2"}`}>
           <TopTable
             title={season ? `Top 10 strijelaca · Liga ${season}` : "Top 25 strijelaca · Liga"}
             unit="Golova"
@@ -158,12 +160,14 @@ function BrojkePage() {
             linkPlayers
             photos={!season}
           />
-          <TopTable
-            title={season ? `Top 10 asistenata · Liga ${season}` : "Top 25 asistenata · Liga"}
-            unit="Asistencija"
-            rows={season ? (data.assistsBySeason[season] ?? []) : data.assists}
-            photos={!season}
-          />
+          {!noAssists && (
+            <TopTable
+              title={season ? `Top 10 asistenata · Liga ${season}` : "Top 25 asistenata · Liga"}
+              unit="Asistencija"
+              rows={season ? (data.assistsBySeason[season] ?? []) : data.assists}
+              photos={!season}
+            />
+          )}
         </div>
       )}
     </main>
