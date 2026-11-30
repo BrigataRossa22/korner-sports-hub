@@ -39,12 +39,14 @@ function TopTable({
   rows,
   tabs,
   linkPlayers,
+  photos = true,
 }: {
   title: string;
   unit: string;
   rows: TopRow[];
   tabs?: React.ReactNode;
   linkPlayers?: boolean;
+  photos?: boolean;
 }) {
   const crestFor = useClubCrest();
   return (
@@ -74,7 +76,7 @@ function TopTable({
                   </td>
                   <td className="px-2 py-2.5">
                     <span className="flex items-center gap-3">
-                      <PlayerAvatar name={r.name} />
+                      {photos && <PlayerAvatar name={r.name} />}
                       <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
                         {linkPlayers ? (
                           <Link
@@ -114,7 +116,8 @@ function BrojkePage() {
 
   // Sezone za izbor (najnovija prva); ako izabrane sezone nema u ovom takmičenju, prikazuje se ukupno
   const seasonList = data ? [...(mode === "liga" ? data.seasons : data.cupSeasons)].reverse() : [];
-  const season = seasonList.includes(seasonSel) ? seasonSel : "";
+  // Ukupno je samo za ligu; Kup BiH se gleda po sezonama (zadano: najnovija)
+  const season = seasonList.includes(seasonSel) ? seasonSel : mode === "kup" ? (seasonList[0] ?? "") : "";
 
   const tabs = (
     <div className="flex gap-1">
@@ -141,7 +144,7 @@ function BrojkePage() {
         onChange={(e) => setSeasonSel(e.target.value)}
         className="rounded-md border border-border bg-card px-3 py-2 text-sm font-semibold"
       >
-        <option value="">Ukupno</option>
+        {mode === "liga" && <option value="">Ukupno</option>}
         {seasonList.map((s) => (
           <option key={s} value={s}>
             {s}
@@ -199,6 +202,7 @@ function BrojkePage() {
             }
             tabs={tabs}
             linkPlayers={mode === "liga"}
+            photos={!season}
           />
           <TopTable
             title={
@@ -206,6 +210,7 @@ function BrojkePage() {
             }
             unit="Asistencija"
             rows={season && mode === "liga" ? (data.assistsBySeason[season] ?? []) : data.assists}
+            photos={!(season && mode === "liga")}
           />
         </div>
       )}
