@@ -5,6 +5,7 @@ import { Avatar } from "@/components/Avatar";
 import { FavCrest } from "@/components/FavCrest";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { supabase } from "@/integrations/supabase/client";
+import { StaffBadge, useStaffBadges } from "@/lib/use-staff-badges";
 import { useMembership } from "@/lib/use-membership";
 
 const INSTAGRAM = "https://www.instagram.com/korner_bih/";
@@ -12,6 +13,7 @@ const INSTAGRAM = "https://www.instagram.com/korner_bih/";
 /** Izbornik "Korner članstvo" gore desno: prijava, status i odjava. */
 export function MemberMenu() {
   const m = useMembership();
+  const badge = useStaffBadges()(m.userId);
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -125,6 +127,7 @@ export function MemberMenu() {
                   <p className="flex items-center gap-1.5 font-display text-base font-bold">
                     <span className="truncate">{m.nick || m.email.split("@")[0]}</span>
                     {m.favClub && <FavCrest club={m.favClub} className="size-5" />}
+                    <StaffBadge label={badge} />
                   </p>
                   <p className="truncate text-xs text-muted-foreground">{m.email}</p>
                 </div>
