@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { sameClub } from "@/lib/club-match";
+import { fetchAllCached } from "@/lib/server-fetch";
 
 export type ClubScorer = {
   name: string;
@@ -56,20 +57,9 @@ const teamOf = (r: Row): string => {
   return (t ?? "").trim();
 };
 
-// Supabase vraća najviše 1000 redova po zahtjevu, pa čitamo po stranicama
+// Supabase vraća najviše 1000 redova po zahtjevu: stranice se čitaju istovremeno i pamte na serveru
 async function fetchPages(url: string, key: string, path: string, order: string): Promise<Row[] | null> {
-  const out: Row[] = [];
-  const size = 1000;
-  for (let from = 0; from < 200000; from += size) {
-    const res = await fetch(`${url}/rest/v1/${path}&order=${order}&limit=${size}&offset=${from}`, {
-      headers: { apikey: key },
-    });
-    if (!res.ok) return null;
-    const rows = (await res.json()) as Row[];
-    out.push(...rows);
-    if (rows.length < size) break;
-  }
-  return out;
+  return (await fetchAllCached(url, key, `${path}&order=${order}`)) as Row[] | null;
 }
 
 async function load(url: string, key: string, table: string, selects: string[]): Promise<Row[]> {
