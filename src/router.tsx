@@ -3,7 +3,12 @@ import { createRouter } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
 
 export const getRouter = () => {
-  const queryClient = new QueryClient();
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      // Podaci se pamte 5 minuta: povratak na klub/tabelu je odmah, bez novog učitavanja
+      queries: { staleTime: 5 * 60 * 1000, refetchOnWindowFocus: false },
+    },
+  });
 
   const router = createRouter({
     routeTree,
