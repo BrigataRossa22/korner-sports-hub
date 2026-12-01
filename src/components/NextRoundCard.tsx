@@ -3,7 +3,7 @@ import { displayClub } from "@/lib/club-match";
 import { useClubCrest } from "@/lib/use-club-crest";
 import { H2HDialog, dayLabel, timeLabel, useTicker } from "@/components/SiteHeader";
 
-/** Sljedeće kolo kao kartica (samo telefon): zelena traka, pa utakmice jedna ispod druge. */
+/** Sljedeće kolo kao kartica (u desnoj koloni, iznad tabele): zelena traka, pa utakmice jedna ispod druge. */
 export function NextRoundCard() {
   const ticker = useTicker();
   const crestFor = useClubCrest();
@@ -21,7 +21,7 @@ export function NextRoundCard() {
   };
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm md:hidden">
+    <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
       <div className="h-2 bg-gradient-to-r from-[#1f5c38] via-[#2f7d4f] to-[#5fae7f]" />
       <div className="px-4 pb-1 pt-3">
         <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#2f7d4f]">Korner</p>
