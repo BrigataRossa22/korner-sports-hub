@@ -1,10 +1,9 @@
 import { useState } from "react";
-import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown } from "lucide-react";
 import { ROUNDS, RoundTable } from "@/components/CupMatches";
 import { LoadError } from "@/components/RouteFallbacks";
-import { TableLegend } from "@/components/TableLegend";
 import { TableSkeleton } from "@/components/TableSkeleton";
 import { sameClub } from "@/lib/club-match";
 import { getPublicContent } from "@/lib/content.functions";
@@ -13,7 +12,6 @@ import { getCupMatches } from "@/lib/cupmatches.functions";
 import { getEuroMatches, type EuroMatch } from "@/lib/euromatches.functions";
 import { getLeagueMatches } from "@/lib/leaguematches.functions";
 import { getMatchGoals } from "@/lib/matchgoals.functions";
-import { toneOf, TONE_BG } from "@/lib/relegation";
 import { compareGroups } from "@/lib/season-groups";
 import { getSeasonGoals, type SeasonGoal } from "@/lib/seasongoals.functions";
 import { getSeasonMatches, type SeasonMatch } from "@/lib/seasonmatches.functions";
@@ -46,10 +44,6 @@ const COMPETITIONS: { key: EuroMatch["competition"]; title: string }[] = [
   { key: "KPK", title: "Kup pobjednika kupova" },
 ];
 
-const WIN = "text-green-600 dark:text-green-500";
-const DRAW = "text-yellow-600 dark:text-yellow-400";
-const LOSS = "text-red-600 dark:text-red-500";
-
 const ns = (s: string) => s.replace(/[–—]/g, "-").trim();
 
 function flagSrc(flag: string): string {
@@ -71,108 +65,6 @@ type StRow = {
   penalty: number;
   grp: string;
 };
-
-// Tabela sezone (prilagođena mobitelu); klub u fokusu je istaknut
-function SeasonTable({
-  list,
-  season,
-  isMine,
-  mark = false,
-}: {
-  list: StRow[];
-  season: string;
-  isMine: (team: string) => boolean;
-  mark?: boolean;
-}) {
-  const crestFor = useClubCrest(season);
-  return (
-    <>
-    <table className="w-full table-fixed border-collapse text-xs tabular-nums sm:text-sm">
-      <thead>
-        <tr className="border-b border-border bg-surface text-[10px] uppercase text-muted-foreground sm:text-xs">
-          <th className="w-7 px-1 py-2 text-center sm:w-10 sm:px-2 sm:py-2.5">#</th>
-          <th className="px-1 py-2 text-left sm:px-2 sm:py-2.5">Klub</th>
-          <th className="w-7 px-0.5 py-2 text-center sm:w-10 sm:px-1 sm:py-2.5">Ut</th>
-          <th className={`w-7 px-0.5 py-2 text-center sm:w-10 sm:px-1 sm:py-2.5 ${WIN}`}>P</th>
-          <th className={`w-7 px-0.5 py-2 text-center sm:w-10 sm:px-1 sm:py-2.5 ${DRAW}`}>N</th>
-          <th className={`w-7 px-0.5 py-2 text-center sm:w-10 sm:px-1 sm:py-2.5 ${LOSS}`}>I</th>
-          <th className="hidden w-16 px-1 py-2.5 text-center sm:table-cell">Golovi</th>
-          <th className="hidden w-12 px-1 py-2.5 text-center sm:table-cell">GR</th>
-          <th className="w-9 px-1 py-2 text-center sm:w-12 sm:px-2 sm:py-2.5">Bod</th>
-        </tr>
-      </thead>
-      <tbody>
-        {list.map((r) => {
-          const me = isMine(r.team);
-          const crest = crestFor(r.team);
-          const gd = r.gf - r.ga;
-          const tone = mark ? toneOf(season, r.position) : "";
-          return (
-            <tr
-              key={r.id}
-              className={`border-b border-border/70 last:border-0 ${
-                tone ? TONE_BG[tone] : me ? "bg-primary/10" : ""
-              } ${me ? "font-bold" : ""}`}
-            >
-              <td
-                className={`px-1 py-2 text-center sm:px-2 sm:py-2.5 ${
-                  me ? "border-l-4 border-primary text-primary" : "border-l-4 border-transparent font-semibold"
-                }`}
-              >
-                {r.position}
-              </td>
-              <td className="px-1 py-2 sm:px-2 sm:py-2.5">
-                <Link
-                  to="/arhiva/$season/$club"
-                  params={{ season, club: r.team }}
-                  replace
-                  className="flex min-w-0 items-center gap-1.5 hover:underline sm:gap-2"
-                >
-                  {crest ? (
-                    <img src={crest} alt="" className="size-5 shrink-0 object-contain sm:size-6" />
-                  ) : (
-                    <span className="size-5 shrink-0 sm:size-6" />
-                  )}
-                  <span className="truncate">{r.team}</span>
-                  {r.penalty > 0 && (
-                    <span
-                      className="shrink-0 text-[10px] font-medium text-muted-foreground sm:text-xs"
-                      title="Oduzeti bodovi"
-                    >
-                      (−{r.penalty})
-                    </span>
-                  )}
-                </Link>
-              </td>
-              <td className="px-0.5 py-2 text-center sm:px-1 sm:py-2.5">{r.played}</td>
-              <td className="px-0.5 py-2 text-center sm:px-1 sm:py-2.5">{r.wins}</td>
-              <td className="px-0.5 py-2 text-center sm:px-1 sm:py-2.5">{r.draws}</td>
-              <td className="px-0.5 py-2 text-center sm:px-1 sm:py-2.5">{r.losses}</td>
-              <td className="hidden whitespace-nowrap px-1 py-2.5 text-center sm:table-cell">
-                {r.gf}:{r.ga}
-              </td>
-              <td className="hidden px-1 py-2.5 text-center sm:table-cell">
-                {gd > 0 ? "+" : ""}
-                {gd}
-              </td>
-              <td className="px-1 py-2 text-center font-bold text-primary sm:px-2 sm:py-2.5">
-                {r.points}
-              </td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
-    {mark && (
-      <TableLegend
-        season={season}
-        positions={list.map((r) => r.position)}
-        current={season === CURRENT_SEASON}
-      />
-    )}
-    </>
-  );
-}
 
 function fmtDate(iso: string | null): string {
   if (!iso) return "—";
@@ -442,21 +334,6 @@ function ArhivaKlub() {
           )}
         </div>
       </div>
-
-      {clubGroups.length > 0 &&
-        clubGroups.map((g) => (
-          <section key={g || "liga"} className="mb-5 overflow-hidden rounded-lg border border-border bg-card sm:mb-6">
-            <h2 className="border-b border-border px-3 py-2.5 font-display text-base font-bold uppercase sm:px-4 sm:py-3 sm:text-lg">
-              {g ? g : `Tabela ${season}`}
-            </h2>
-            <SeasonTable
-              list={stRows.filter((r) => r.grp === g).sort((a, b) => a.position - b.position)}
-              season={season}
-              isMine={isMine}
-              mark={g === ""}
-            />
-          </section>
-        ))}
 
       {available.length > 1 && (
         <div className="mb-4 flex flex-wrap gap-2">
