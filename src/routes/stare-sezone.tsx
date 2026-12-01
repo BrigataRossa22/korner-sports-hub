@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ArchiveTable, useSeasons } from "@/components/ArchiveTable";
 import { SeasonRounds } from "@/components/SeasonRounds";
 import { TopScorers } from "@/components/TopScorers";
+import { Loader } from "@/components/Loader";
 import { LoadError } from "@/components/RouteFallbacks";
 
 export const Route = createFileRoute("/stare-sezone")({
@@ -19,7 +20,7 @@ export const Route = createFileRoute("/stare-sezone")({
 const KEY = "arhiva-sezona";
 
 function ArhivaSezona() {
-  const { seasons } = useSeasons();
+  const { seasons, isLoading } = useSeasons();
   const [picked, setPicked] = useState("");
 
   useEffect(() => {
@@ -73,6 +74,8 @@ function ArhivaSezona() {
           <SeasonRounds season={season} />
           <TopScorers season={season} />
         </>
+      ) : isLoading ? (
+        <Loader />
       ) : (
         <p className="border-y border-border py-8 text-muted-foreground">Nema podataka.</p>
       )}
