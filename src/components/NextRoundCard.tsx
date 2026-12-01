@@ -14,9 +14,9 @@ export function NextRoundCard() {
   const Crest = ({ club }: { club: string }) => {
     const c = crestFor(club);
     return c ? (
-      <img src={c} alt="" className="size-7 shrink-0 object-contain" />
+      <img src={c} alt="" className="size-6 shrink-0 object-contain" />
     ) : (
-      <span className="size-7 shrink-0 rounded-full bg-muted" />
+      <span className="size-6 shrink-0 rounded-full bg-muted" />
     );
   };
 
@@ -39,21 +39,21 @@ export function NextRoundCard() {
               type="button"
               onClick={() => setSelected(m.id)}
               aria-label={`${displayClub(m.home)} – ${displayClub(m.away)}`}
-              className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-2 border-t border-border px-3 py-3.5 text-sm"
+              className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-1.5 border-t border-border px-2.5 py-3 text-[13px]"
             >
-              <span className="flex min-w-0 items-center justify-end gap-2 text-right font-semibold">
-                <span className="truncate">{displayClub(m.home)}</span>
+              <span className="flex min-w-0 items-center justify-end gap-1.5 text-right font-semibold leading-tight">
+                <span className="min-w-0 break-words">{displayClub(m.home)}</span>
                 <Crest club={m.home} />
               </span>
-              <span className="flex w-16 flex-col items-center text-center">
-                <span className="rounded-md bg-[#eaf3ec] px-2 py-0.5 text-sm font-bold tabular-nums text-[#2f7d4f] dark:bg-white/10 dark:text-[#7fd0a0]">
+              <span className="flex w-14 shrink-0 flex-col items-center text-center">
+                <span className="rounded-md bg-[#eaf3ec] px-1.5 py-0.5 text-[13px] font-bold tabular-nums text-[#2f7d4f] dark:bg-white/10 dark:text-[#7fd0a0]">
                   {t === "—" ? "VS" : t}
                 </span>
                 <span className="mt-1 text-[10px] text-muted-foreground">{dayLabel(m.match_date)}</span>
               </span>
-              <span className="flex min-w-0 items-center gap-2 text-left font-semibold">
+              <span className="flex min-w-0 items-center gap-1.5 text-left font-semibold leading-tight">
                 <Crest club={m.away} />
-                <span className="truncate">{displayClub(m.away)}</span>
+                <span className="min-w-0 break-words">{displayClub(m.away)}</span>
               </span>
             </button>
           );
