@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown } from "lucide-react";
 import { ROUNDS, RoundTable } from "@/components/CupMatches";
@@ -125,6 +125,7 @@ function SeasonTable({
                 <Link
                   to="/arhiva/$season/$club"
                   params={{ season, club: r.team }}
+                  replace
                   className="flex min-w-0 items-center gap-1.5 hover:underline sm:gap-2"
                 >
                   {crest ? (
@@ -199,6 +200,7 @@ function initials(name: string): string {
 }
 
 function ArhivaKlub() {
+  const router = useRouter();
   const { season, club } = Route.useParams();
   const crestFor = useClubCrest();
   const [open, setOpen] = useState<Set<string>>(new Set());
@@ -412,13 +414,17 @@ function ArhivaKlub() {
 
   return (
     <div className="mx-auto max-w-6xl px-3 py-6 sm:px-4 sm:py-12">
-      <Link
-        to="/klub/$name"
-        params={{ name: club }}
+      <button
+        type="button"
+        onClick={() => {
+          // Vrati na stranicu s koje si došao (tabela, klub...); ako nema historije, na klub
+          if (router.history.canGoBack()) router.history.back();
+          else void router.navigate({ to: "/klub/$name", params: { name: club } });
+        }}
         className="text-sm text-muted-foreground hover:underline"
       >
-        ← Nazad na klub
-      </Link>
+        ← Nazad
+      </button>
       <div className="rule-top mb-4 mt-3 flex items-center gap-3 pt-3 sm:mb-5 sm:gap-4">
         {crest && <img src={crest} alt="" className="size-12 shrink-0 object-contain sm:size-16" />}
         <div className="min-w-0">
