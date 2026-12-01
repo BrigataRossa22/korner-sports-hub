@@ -25,6 +25,7 @@ import { CURRENT_SEASON } from "@/components/MemberBlur";
 import { LockedPage } from "@/components/MemberLock";
 import { LoadError } from "@/components/RouteFallbacks";
 import { supabase } from "@/integrations/supabase/client";
+import { useStaffBadges } from "@/lib/use-staff-badges";
 import { displayClub, normClub, sameClub } from "@/lib/club-match";
 import { formatDate } from "@/lib/content";
 import { getCupMatches } from "@/lib/cupmatches.functions";
@@ -398,6 +399,7 @@ function Profile({
   userId: string;
   dio: Dio;
 }) {
+  const roleBadge = useStaffBadges()(userId);
   const qc = useQueryClient();
   const navigate = useNavigate();
   const { seasons } = useSeasons();
@@ -717,7 +719,7 @@ function Profile({
             <p className="break-all text-xs text-ink-foreground/60">{email}</p>
             <p className="mt-1 inline-flex items-center gap-1.5 text-sm text-ink-foreground/75">
               <Crown className="size-4 text-primary" />
-              {isAdmin ? "Admin" : "Korner član"}
+              {roleBadge || (isAdmin ? "Admin" : "Korner član")}
             </p>
           </div>
           <button
