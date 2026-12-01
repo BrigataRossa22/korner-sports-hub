@@ -99,17 +99,17 @@ function Index() {
               <ArticleTile
                 key={a.id}
                 article={a}
-                className="aspect-[16/10] lg:aspect-auto lg:min-h-[12.5rem]"
+                className="hidden aspect-[16/10] sm:block lg:aspect-auto lg:min-h-[12.5rem]"
                 titleClass="text-lg sm:text-xl"
               />
             ))}
           </section>
 
-          {/* ---- Red malih: na telefonu kartice, na većem ekranu preko slike ---- */}
-          {row.length > 0 && (
+          {/* ---- Red malih: na telefonu kartice (i dvije uz glavnu), na većem ekranu preko slike ---- */}
+          {side.length + row.length > 0 && (
             <>
               <section className="mt-6 grid grid-cols-2 gap-x-3 gap-y-6 sm:hidden">
-                {row.map((a) => (
+                {[...side, ...row].map((a) => (
                   <ArticleCard key={a.id} article={a} size="sm" />
                 ))}
               </section>
