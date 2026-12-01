@@ -11,6 +11,13 @@ const COMPETITIONS: { key: EuroMatch["competition"]; title: string }[] = [
   { key: "KPK", title: "Kup pobjednika kupova" },
 ];
 
+// Logotipi takmičenja
+export const EURO_LOGO: Partial<Record<EuroMatch["competition"], string>> = {
+  LP: "https://wxyxcfalnqttwchxebpn.supabase.co/storage/v1/object/public/slike/lp.png",
+  LE: "https://wxyxcfalnqttwchxebpn.supabase.co/storage/v1/object/public/slike/el.webp",
+  KL: "https://wxyxcfalnqttwchxebpn.supabase.co/storage/v1/object/public/slike/uecl.webp",
+};
+
 function initials(name: string): string {
   return name
     .split(/\s+/)
@@ -21,7 +28,7 @@ function initials(name: string): string {
     .toUpperCase();
 }
 
-function Table({ title, rows: rawRows }: { title: string; rows: EuroMatch[] }) {
+function Table({ title, logo, rows: rawRows }: { title: string; logo?: string; rows: EuroMatch[] }) {
   const crestFor = useClubCrest();
   const oppCrest = useOpponentCrests(rawRows.map((r) => r.opponent));
 
@@ -63,7 +70,8 @@ function Table({ title, rows: rawRows }: { title: string; rows: EuroMatch[] }) {
 
   return (
     <section className="mt-10 rounded-lg border border-border bg-card">
-      <h2 className="border-b border-border px-4 py-3 font-display text-lg font-bold uppercase">
+      <h2 className="flex items-center gap-3 border-b border-border px-4 py-3 font-display text-lg font-bold uppercase">
+        {logo && <img src={logo} alt="" className="h-8 w-8 shrink-0 object-contain" />}
         {title}
       </h2>
       <div className="overflow-x-auto">
@@ -159,7 +167,7 @@ function Table({ title, rows: rawRows }: { title: string; rows: EuroMatch[] }) {
   );
 }
 
-export function EuroTables() {
+export function EuroTables({ keys }: { keys: EuroMatch["competition"][] }) {
   const { data, isLoading } = useQuery({
     queryKey: ["euro-matches"],
     queryFn: () => getEuroMatches(),
@@ -176,9 +184,9 @@ export function EuroTables() {
 
   return (
     <>
-      {COMPETITIONS.map(({ key, title }) => {
+      {COMPETITIONS.filter((c) => keys.includes(c.key)).map(({ key, title }) => {
         const list = rows.filter((m) => m.competition === key);
-        return list.length ? <Table key={key} title={title} rows={list} /> : null;
+        return list.length ? <Table key={key} title={title} logo={EURO_LOGO[key]} rows={list} /> : null;
       })}
     </>
   );
