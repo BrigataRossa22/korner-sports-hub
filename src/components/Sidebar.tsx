@@ -1,4 +1,5 @@
 import { ArticleRow } from "@/components/ArticleCard";
+import { NextRoundCard } from "@/components/NextRoundCard";
 import { mostRead } from "@/lib/content";
 import type { PublicContent } from "@/lib/content.functions";
 import { toneOf, TONE_BG } from "@/lib/relegation";
@@ -22,6 +23,8 @@ export function Sidebar({ content }: { content: PublicContent }) {
           ))}
         </div>
       </section>
+
+      <NextRoundCard />
 
       <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
         <div className="flex items-center justify-between gap-3 bg-ink px-4 py-3 text-ink-foreground">
