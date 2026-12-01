@@ -1,13 +1,14 @@
 import { Link } from "@tanstack/react-router";
 import { Bookmark, Trash2 } from "lucide-react";
 import { timeAgo } from "@/components/ArticleCard";
+import { Loader } from "@/components/Loader";
 import { useSaved } from "@/lib/use-saved";
 
 /** Popis sačuvanih vijesti u profilu. */
 export function SavedList() {
   const s = useSaved();
 
-  if (s.loading) return <p className="mt-6 text-sm text-muted-foreground">Učitavam…</p>;
+  if (s.loading) return <Loader className="mt-6 py-8" />;
   if (s.rows.length === 0) {
     return (
       <div className="mt-6 rounded-xl border border-dashed border-border p-8 text-center">
