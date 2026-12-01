@@ -19,12 +19,13 @@ export const Route = createFileRoute("/u-evropi")({
   component: UEvropi,
 });
 
-type View = "LP" | "LE" | "KL" | "UK";
+type View = "LP" | "LE" | "KL" | "KPK" | "UK";
 
 const OPTIONS: { key: View; label: string; logo?: string }[] = [
   { key: "LP", label: "Liga prvaka", logo: EURO_LOGO.LP },
   { key: "LE", label: "Evropska liga", logo: EURO_LOGO.LE },
   { key: "KL", label: "Konferencijska liga", logo: EURO_LOGO.KL },
+  { key: "KPK", label: "Kup pobjednika kupova", logo: EURO_LOGO.KPK },
   { key: "UK", label: "Ukupno" },
 ];
 
@@ -38,7 +39,7 @@ function UEvropi() {
         <h1 className="mt-2 font-display text-3xl uppercase sm:text-4xl">Evropska takmičenja</h1>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-auto">
         {OPTIONS.map((o) => {
           const active = view === o.key;
           return (
@@ -67,12 +68,8 @@ function UEvropi() {
       {view === "LP" && <EuroTables keys={["LP"]} />}
       {view === "LE" && <EuroTables keys={["LE"]} />}
       {view === "KL" && <EuroTables keys={["KL"]} />}
-      {view === "UK" && (
-        <>
-          <EuroTotals />
-          <EuroTables keys={["KPK"]} />
-        </>
-      )}
+      {view === "KPK" && <EuroTables keys={["KPK"]} />}
+      {view === "UK" && <EuroTotals />}
     </div>
   );
 }
