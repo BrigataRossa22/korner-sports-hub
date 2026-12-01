@@ -3,6 +3,7 @@ import { Avatar } from "@/components/Avatar";
 import { timeAgo } from "@/components/ArticleCard";
 import { openMemberLogin } from "@/components/MemberLock";
 import { commentsTable, useComments } from "@/lib/use-comments";
+import { StaffBadge, useStaffBadges } from "@/lib/use-staff-badges";
 import { useMembership } from "@/lib/use-membership";
 
 const MAX = 1000;
@@ -11,6 +12,7 @@ const MAX = 1000;
 export function Comments({ slug }: { slug: string }) {
   const m = useMembership();
   const c = useComments(slug);
+  const badgeOf = useStaffBadges();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
@@ -119,6 +121,7 @@ export function Comments({ slug }: { slug: string }) {
               <div className="min-w-0 flex-1">
                 <p className="text-sm">
                   <span className="font-semibold">{r.nick}</span>
+                  <StaffBadge label={badgeOf(r.user_id)} />
                   <span className="ml-2 text-xs text-muted-foreground" suppressHydrationWarning>
                     {timeAgo(r.created_at)}
                   </span>
