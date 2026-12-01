@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { sameClub } from "@/lib/club-match";
+import { fetchAllCached } from "@/lib/server-fetch";
 
 export type ClubMatch = {
   id: string;
@@ -32,14 +33,11 @@ export const getClubDetail = createServerFn({ method: "GET" })
     const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
     const empty: ClubDetail = { matches: [], trophies: [], achievements: [] };
     if (!url || !key) return empty;
-    const get = async (path: string) => {
-      const res = await fetch(`${url}/rest/v1/${path}`, { headers: { apikey: key } });
-      return res.ok ? await res.json() : [];
-    };
+    const get = async (path: string) => (await fetchAllCached(url, key, path)) ?? [];
     const [allMatches, allTrophies, allAch] = await Promise.all([
-      get("club_matches?select=*&order=match_date.asc&limit=1000"),
-      get("club_trophies?select=*&order=sort_order.asc&limit=1000"),
-      get("club_achievements?select=*&order=sort_order.asc&limit=1000"),
+      get("club_matches?select=*&order=match_date.asc"),
+      get("club_trophies?select=*&order=sort_order.asc"),
+      get("club_achievements?select=*&order=sort_order.asc"),
     ]);
 
     const seen = new Set<string>();
