@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { sameClub } from "@/lib/club-match";
 import { isPrvaLiga } from "@/lib/prva-liga";
+import { fetchAllCached } from "@/lib/server-fetch";
 import { groupRank } from "@/lib/season-groups";
 
 export type PrvaRow = {
@@ -28,20 +29,17 @@ export const getClubPrva = createServerFn({ method: "GET" })
     const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
     if (!url || !key) return [];
 
-    const [resStand, resMatches] = await Promise.all([
-      fetch(`${url}/rest/v1/season_standings?select=*&order=season.desc,position.asc&limit=5000`, {
-        headers: { apikey: key },
-      }),
-      fetch(
-        `${url}/rest/v1/season_matches?select=season,grp,home,attendance&attendance=gt.0&season=lt.2002&limit=5000`,
-        { headers: { apikey: key } },
+    const [standRows, matchRows] = await Promise.all([
+      fetchAllCached(url, key, "season_standings?select=*&order=season.desc,position.asc"),
+      fetchAllCached(
+        url,
+        key,
+        "season_matches?select=season,grp,home,attendance&attendance=gt.0&season=lt.2002&order=season.asc,id.asc",
       ),
     ]);
-    if (!resStand.ok) return [];
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const rows = (await resStand.json()) as any[];
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const matches = resMatches.ok ? ((await resMatches.json()) as any[]) : [];
+    if (!standRows) return [];
+    const rows = standRows;
+    const matches = matchRows ?? [];
 
     return rows
       .filter(
