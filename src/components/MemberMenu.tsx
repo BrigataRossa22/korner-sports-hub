@@ -135,7 +135,7 @@ export function MemberMenu() {
 
               {m.isAdmin ? (
                 <p className="mt-3 rounded-md bg-primary/10 px-3 py-2 font-medium text-primary">
-                  Admin · vidiš sve
+                  {badge || "Admin"} · vidiš sve
                 </p>
               ) : m.isMember ? (
                 <p className="mt-3 rounded-md bg-primary/10 px-3 py-2 font-medium text-primary">
