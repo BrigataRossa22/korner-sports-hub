@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Bookmark, ChevronDown, Crown, Lock, LogOut, MapPin, User } from "lucide-react";
 import { Avatar } from "@/components/Avatar";
 import { FavCrest } from "@/components/FavCrest";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { supabase } from "@/integrations/supabase/client";
 import { useMembership } from "@/lib/use-membership";
 
@@ -254,6 +255,11 @@ export function MemberMenu() {
               </div>
             </form>
           )}
+
+          {/* Tamni način: uvijek na dnu izbornika, ispod "Postani član" */}
+          <div className="mt-3 border-t border-border pt-2">
+            <ThemeToggle />
+          </div>
         </div>
       )}
     </div>
