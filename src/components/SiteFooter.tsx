@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ThemeToggle } from "@/components/ThemeToggle";
 import { contentOptions } from "@/lib/content";
 import { useHydrated } from "@/lib/use-hydrated";
 
@@ -95,9 +94,6 @@ export function SiteFooter() {
         </div>
       </div>
       <div className="border-t border-white/10">
-        <div className="mx-auto flex max-w-6xl justify-center px-4 pt-5">
-          <ThemeToggle />
-        </div>
         <div className="py-4 text-center text-xs text-ink-foreground/50">
           © {new Date().getFullYear()} Korner BiH. Sva prava zadržana.
           <span className="mx-2">·</span>
