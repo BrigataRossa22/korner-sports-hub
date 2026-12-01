@@ -63,14 +63,14 @@ type Ticker = { round: number; matches: LeagueMatch[] };
 const DAYS = ["NED", "PON", "UTO", "SRI", "ČET", "PET", "SUB"];
 
 // Dan i datum, npr. "PET, 06.11."
-function dayLabel(iso: string): string {
+export function dayLabel(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
   return `${DAYS[d.getDay()]}, ${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.`;
 }
 
 // Vrijeme utakmice (ako je upisano), inače crtica
-function timeLabel(iso: string): string {
+export function timeLabel(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime()) || iso.length <= 10) return "—";
   if (d.getHours() === 0 && d.getMinutes() === 0) return "—";
@@ -79,7 +79,7 @@ function timeLabel(iso: string): string {
 
 // Sljedeće kolo lige: prvo kolo u kojem je odigrano manje od pola utakmica
 // (odgođene utakmice iz ranijih kola ne smetaju). Prikazuju se njegove neodigrane utakmice.
-function useTicker(): Ticker | null {
+export function useTicker(): Ticker | null {
   const hydrated = useHydrated();
   const { data } = useQuery({
     queryKey: ["league-matches"],
@@ -160,7 +160,7 @@ const fmtShort = (d: string | null, season: string) => {
 };
 
 // Prozor s međusobnim omjerom dva kluba (liga i Kup BiH, sve sezone)
-function H2HDialog({ home, away, onClose }: { home: string; away: string; onClose: () => void }) {
+export function H2HDialog({ home, away, onClose }: { home: string; away: string; onClose: () => void }) {
   const hydrated = useHydrated();
   const crestFor = useClubCrest();
   const member = useMembership();
@@ -488,7 +488,11 @@ export function SiteHeader() {
 
     </header>
 
-    {isHome && ticker && <MatchStrip ticker={ticker} />}
+    {isHome && ticker && (
+      <div className="hidden md:block">
+        <MatchStrip ticker={ticker} />
+      </div>
+    )}
     </>
   );
 }
