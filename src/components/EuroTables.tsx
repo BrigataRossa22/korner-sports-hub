@@ -16,6 +16,7 @@ export const EURO_LOGO: Partial<Record<EuroMatch["competition"], string>> = {
   LP: "https://wxyxcfalnqttwchxebpn.supabase.co/storage/v1/object/public/slike/lp.png",
   LE: "https://wxyxcfalnqttwchxebpn.supabase.co/storage/v1/object/public/slike/el.webp",
   KL: "https://wxyxcfalnqttwchxebpn.supabase.co/storage/v1/object/public/slike/uecl.webp",
+  KPK: "https://wxyxcfalnqttwchxebpn.supabase.co/storage/v1/object/public/slike/uefakup.webp",
 };
 
 function initials(name: string): string {
