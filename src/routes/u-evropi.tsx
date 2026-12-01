@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { EuroTables } from "@/components/EuroTables";
+import { EURO_LOGO, EuroTables } from "@/components/EuroTables";
 import { EuroTotals } from "@/components/EuroTotals";
 import { LoadError } from "@/components/RouteFallbacks";
 
@@ -18,15 +19,60 @@ export const Route = createFileRoute("/u-evropi")({
   component: UEvropi,
 });
 
+type View = "LP" | "LE" | "KL" | "UK";
+
+const OPTIONS: { key: View; label: string; logo?: string }[] = [
+  { key: "LP", label: "Liga prvaka", logo: EURO_LOGO.LP },
+  { key: "LE", label: "Evropska liga", logo: EURO_LOGO.LE },
+  { key: "KL", label: "Konferencijska liga", logo: EURO_LOGO.KL },
+  { key: "UK", label: "Ukupno" },
+];
+
 function UEvropi() {
+  const [view, setView] = useState<View>("LP");
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:py-12">
-      <div className="rule-top mb-2 pt-3">
+      <div className="rule-top mb-5 pt-3">
         <p className="kicker">Statistika</p>
         <h1 className="mt-2 font-display text-3xl uppercase sm:text-4xl">Evropska takmičenja</h1>
       </div>
-      <EuroTables />
-      <EuroTotals />
+
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+        {OPTIONS.map((o) => {
+          const active = view === o.key;
+          return (
+            <button
+              key={o.key}
+              type="button"
+              onClick={() => setView(o.key)}
+              aria-pressed={active}
+              className={`flex items-center justify-center gap-2 rounded-full border px-3 py-2 text-xs font-bold uppercase tracking-wide shadow-sm transition sm:px-4 sm:text-sm ${
+                active
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-card text-foreground hover:border-primary/50 hover:bg-muted"
+              }`}
+            >
+              {o.logo && (
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white p-0.5">
+                  <img src={o.logo} alt="" className="size-full object-contain" />
+                </span>
+              )}
+              <span className="leading-tight">{o.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {view === "LP" && <EuroTables keys={["LP"]} />}
+      {view === "LE" && <EuroTables keys={["LE"]} />}
+      {view === "KL" && <EuroTables keys={["KL"]} />}
+      {view === "UK" && (
+        <>
+          <EuroTotals />
+          <EuroTables keys={["KPK"]} />
+        </>
+      )}
     </div>
   );
 }
