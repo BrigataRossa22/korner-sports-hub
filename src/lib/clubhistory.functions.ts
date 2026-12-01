@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { sameClub } from "@/lib/club-match";
 import { isPrvaLiga } from "@/lib/prva-liga";
+import { fetchAllCached } from "@/lib/server-fetch";
 
 export type ClubSeasonRow = {
   season: string;
@@ -31,20 +32,7 @@ export const getClubHistory = createServerFn({ method: "GET" })
     if (!url || !key) return [];
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const getAll = async (path: string): Promise<any[]> => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const out: any[] = [];
-      for (let page = 0; page < 30; page++) {
-        const res = await fetch(`${url}/rest/v1/${path}&limit=1000&offset=${page * 1000}`, {
-          headers: { apikey: key },
-        });
-        if (!res.ok) break;
-        const rows = await res.json();
-        out.push(...rows);
-        if (rows.length < 1000) break;
-      }
-      return out;
-    };
+    const getAll = async (path: string): Promise<any[]> => (await fetchAllCached(url, key, path)) ?? [];
 
     const [archive, homeGames, standings, attendance, currentGames] = await Promise.all([
       getAll(
