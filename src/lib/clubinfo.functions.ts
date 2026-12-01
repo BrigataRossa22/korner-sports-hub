@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { sameClub } from "@/lib/club-match";
+import { fetchAllCached } from "@/lib/server-fetch";
 
 export type ClubInfo = {
   club: string;
@@ -17,10 +18,7 @@ export const getClubInfo = createServerFn({ method: "GET" })
     const url = process.env["SUPABASE_URL"];
     const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
     if (!url || !key) return null;
-    const res = await fetch(`${url}/rest/v1/club_info?select=*&limit=500`, {
-      headers: { apikey: key },
-    });
-    if (!res.ok) return null;
-    const rows = (await res.json()) as ClubInfo[];
+    const rows = (await fetchAllCached(url, key, "club_info?select=*&order=club.asc")) as ClubInfo[] | null;
+    if (!rows) return null;
     return rows.find((r) => sameClub(r.club, data.name)) ?? null;
   });
