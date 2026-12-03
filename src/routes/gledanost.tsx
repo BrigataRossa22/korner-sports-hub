@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { TableSkeleton } from "@/components/TableSkeleton";
@@ -35,6 +35,38 @@ function GledanostPage() {
 
   const [pick, setPick] = useState("");
   const [sort, setSort] = useState<Sort>("prosjek");
+  // Izabrani klub (normalizovan ključ): prikazuje gledanost tog kluba po sezonama
+  const [clubKey, setClubKey] = useState("");
+
+  const openClub = (key: string) => {
+    setClubKey(key);
+    if (typeof window !== "undefined") window.scrollTo({ top: 0 });
+  };
+
+  // Gledanost izabranog kluba u svakoj sezoni (od 2002-03), najnovija sezona prva
+  const clubDetail = useMemo(() => {
+    if (!data || !clubKey) return null;
+    const bySeason = new Map<string, { season: string; games: number; total: number }>();
+    let name = "";
+    let nameSeason = "";
+    for (const r of data.rows) {
+      if (normClub(r.club) !== clubKey) continue;
+      const e = bySeason.get(r.season) ?? { season: r.season, games: 0, total: 0 };
+      e.games += 1;
+      e.total += r.att;
+      bySeason.set(r.season, e);
+      if (r.season >= nameSeason) {
+        nameSeason = r.season;
+        name = r.club;
+      }
+    }
+    const list = [...bySeason.values()].sort((a, b) => b.season.localeCompare(a.season));
+    const games = list.reduce((x, e) => x + e.games, 0);
+    const total = list.reduce((x, e) => x + e.total, 0);
+    const maxAvg = list.reduce((m, e) => Math.max(m, e.total / e.games), 0);
+    const bestSeason = [...list].sort((a, b) => b.total / b.games - a.total / a.games)[0];
+    return { name, list, games, total, maxAvg, bestSeason };
+  }, [data, clubKey]);
 
   const seasons = data?.seasons ?? [];
   const season = pick || seasons[0] || "";
@@ -107,6 +139,124 @@ function GledanostPage() {
         <p className="border-y border-border py-8 text-center text-muted-foreground">
           Još nema podataka o gledanosti.
         </p>
+      ) : clubKey && clubDetail && clubDetail.list.length > 0 ? (
+        <>
+          <button
+            type="button"
+            onClick={() => setClubKey("")}
+            className="mb-4 text-sm text-muted-foreground hover:underline"
+          >
+            ← Nazad na tabelu
+          </button>
+
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              {crestFor(clubDetail.name) && (
+                <img
+                  src={crestFor(clubDetail.name)}
+                  alt=""
+                  className="size-12 shrink-0 object-contain sm:size-14"
+                />
+              )}
+              <div className="min-w-0">
+                <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+                  Gledanost kluba
+                </p>
+                <h2 className="truncate font-display text-2xl font-bold uppercase sm:text-3xl">
+                  {clubDetail.name}
+                </h2>
+              </div>
+            </div>
+            <Link
+              to="/klub/$name"
+              params={{ name: clubDetail.name }}
+              className="rounded-md border border-border px-3 py-1.5 text-xs font-semibold uppercase hover:bg-muted"
+            >
+              Stranica kluba
+            </Link>
+          </div>
+
+          <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="rounded-xl border border-border bg-card px-4 py-4 text-center">
+              <p className="text-3xl font-bold tabular-nums text-primary">
+                {fmt(clubDetail.total / clubDetail.games)}
+              </p>
+              <p className="mt-1 text-xs font-semibold uppercase text-muted-foreground">
+                Prosjek kroz sve sezone
+              </p>
+            </div>
+            <div className="rounded-xl border border-border bg-card px-4 py-4 text-center">
+              <p className="text-3xl font-bold tabular-nums">{fmt(clubDetail.total)}</p>
+              <p className="mt-1 text-xs font-semibold uppercase text-muted-foreground">
+                Ukupno gledalaca ({clubDetail.games} utakmica)
+              </p>
+            </div>
+            <div className="rounded-xl border border-border bg-card px-4 py-4 text-center">
+              <p className="text-3xl font-bold tabular-nums">
+                {clubDetail.bestSeason?.season ?? "—"}
+              </p>
+              <p className="mt-1 text-xs font-semibold uppercase text-muted-foreground">
+                Najgledanija sezona (prosjek{" "}
+                {clubDetail.bestSeason
+                  ? fmt(clubDetail.bestSeason.total / clubDetail.bestSeason.games)
+                  : "—"}
+                )
+              </p>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto rounded-xl border border-border bg-card">
+            <table className="w-full border-collapse text-[13px] tabular-nums sm:text-sm">
+              <thead>
+                <tr className="border-b border-border bg-surface text-xs uppercase text-muted-foreground">
+                  <th className="px-3 py-3 text-left">Sezona</th>
+                  <th className="px-3 py-3 text-right">
+                    <span className="sm:hidden">Ut.</span>
+                    <span className="hidden sm:inline">Utakmica</span>
+                  </th>
+                  <th className="px-3 py-3 text-right">Ukupno</th>
+                  <th className="px-3 py-3 text-right">
+                    <span className="sm:hidden">Pros.</span>
+                    <span className="hidden sm:inline">Prosjek</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {clubDetail.list.map((e) => {
+                  const avg = e.total / e.games;
+                  return (
+                    <tr key={e.season} className="border-b border-border/70 last:border-0 even:bg-surface/50">
+                      <td className="px-3 py-3">
+                        <span className="font-semibold">{e.season}</span>
+                        <span className="mt-1 block h-1.5 w-full max-w-[10rem] overflow-hidden rounded-full bg-border">
+                          <span
+                            className="block h-full rounded-full bg-primary"
+                            style={{
+                              width: `${clubDetail.maxAvg ? (avg / clubDetail.maxAvg) * 100 : 0}%`,
+                            }}
+                          />
+                        </span>
+                      </td>
+                      <td className="px-3 py-3 text-right">{e.games}</td>
+                      <td className="px-3 py-3 text-right">{fmt(e.total)}</td>
+                      <td className="px-3 py-3 text-right font-bold">{fmt(avg)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+              <tfoot>
+                <tr className="border-t-4 border-foreground/30 bg-surface font-bold">
+                  <td className="px-3 py-3 uppercase">Ukupno</td>
+                  <td className="px-3 py-3 text-right">{clubDetail.games}</td>
+                  <td className="px-3 py-3 text-right">{fmt(clubDetail.total)}</td>
+                  <td className="px-3 py-3 text-right">
+                    {fmt(clubDetail.total / clubDetail.games)}
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </>
       ) : (
         <>
           <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
@@ -197,7 +347,12 @@ function GledanostPage() {
                       const avg = c.total / c.games;
                       const crest = crestFor(c.name);
                       return (
-                        <tr key={c.key} className="border-b border-border/70 last:border-0 even:bg-surface/50">
+                        <tr
+                          key={c.key}
+                          onClick={() => openClub(c.key)}
+                          title={`Gledanost kluba ${c.name} po sezonama`}
+                          className="cursor-pointer border-b border-border/70 last:border-0 even:bg-surface/50 hover:bg-muted"
+                        >
                           <td className={`px-1 py-3 text-center font-semibold sm:px-3 ${c.rank <= 3 ? "text-primary" : ""}`}>
                             {c.rank}
                           </td>
@@ -208,7 +363,7 @@ function GledanostPage() {
                               ) : (
                                 <span className="size-5 shrink-0 sm:size-6" />
                               )}
-                              <span className="truncate">{c.name}</span>
+                              <span className="truncate text-primary hover:underline">{c.name}</span>
                             </span>
                             <span className="mt-1 block h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-border">
                               <span
