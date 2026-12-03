@@ -58,13 +58,15 @@ export function Comments({ slug }: { slug: string }) {
       <div className="mt-4">
         {m.loading ? null : !m.signedIn ? (
           <div className="rounded-lg border border-border bg-card p-4 text-sm">
-            <p className="text-muted-foreground">Prijavi se da bi mogao komentarisati.</p>
+            <p className="text-muted-foreground">
+              Prijavi se ili napravi besplatan profil da bi mogao komentarisati.
+            </p>
             <button
               type="button"
               onClick={openMemberLogin}
               className="mt-3 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90"
             >
-              Prijavi se
+              Prijavi se / Napravi profil
             </button>
           </div>
         ) : !m.nick ? (
@@ -78,6 +80,13 @@ export function Comments({ slug }: { slug: string }) {
             >
               Postavi nadimak
             </a>
+          </div>
+        ) : !m.canComment ? (
+          <div className="rounded-lg border border-border bg-card p-4 text-sm">
+            <p className="font-semibold">Tvoj profil čeka potvrdu.</p>
+            <p className="mt-1 text-muted-foreground">
+              Svaki novi profil potvrđujemo ručno. Čim ga potvrdimo, moći ćeš komentarisati.
+            </p>
           </div>
         ) : (
           <div className="flex gap-3">
