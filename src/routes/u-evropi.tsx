@@ -30,7 +30,7 @@ const OPTIONS: { key: View; label: string; logo?: string }[] = [
 ];
 
 function UEvropi() {
-  const [view, setView] = useState<View>("LP");
+  const [view, setView] = useState<View>("UK");
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:py-12">
