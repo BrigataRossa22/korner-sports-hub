@@ -159,3 +159,56 @@ function Clanstvo() {
             <CopyRow label="Banka" value={BANK} />
             <CopyRow label="Broj računa" value={ACCOUNT} copy />
             <CopyRow label="Svrha uplate" value={NOTE} copy />
+          </div>
+        ) : (
+          <p className="mt-5 rounded-xl border border-dashed border-border p-5 text-sm text-muted-foreground">
+            Podaci za uplatu uskoro. Do tada nam se javi na Instagramu ili emailom, pa ćemo ti sve
+            poslati.
+          </p>
+        )}
+        <p className="mt-3 text-sm text-muted-foreground">
+          Nakon uplate pošalji potvrdu da ti što prije napravimo profil.
+        </p>
+      </section>
+
+      {/* Kontakt */}
+      <section className="mt-12 rounded-2xl bg-ink p-6 text-ink-foreground">
+        <h2 className="font-display text-xl font-bold uppercase">Imaš pitanje?</h2>
+        <p className="mt-2 text-sm text-ink-foreground/80">
+          Javi nam se i odgovorit ćemo čim stignemo.
+        </p>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <a
+            href={INSTAGRAM}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90"
+          >
+            <Send className="size-4" /> Instagram
+          </a>
+          <a
+            href={`mailto:${EMAIL}`}
+            className="inline-flex items-center gap-2 rounded-md border border-white/25 px-4 py-2 text-sm font-semibold hover:bg-white/10"
+          >
+            <Mail className="size-4" /> {EMAIL}
+          </a>
+        </div>
+      </section>
+
+      <p className="mt-8 text-center text-sm text-muted-foreground">
+        Već si član?{" "}
+        <button
+          type="button"
+          onClick={openMemberLogin}
+          className="font-semibold text-primary underline underline-offset-4"
+        >
+          Prijavi se
+        </button>
+        {" · "}
+        <Link to="/" className="underline underline-offset-4">
+          Nazad na početnu
+        </Link>
+      </p>
+    </div>
+  );
+}
