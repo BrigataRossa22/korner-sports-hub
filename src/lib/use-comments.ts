@@ -9,7 +9,15 @@ export type CommentRow = {
   avatar_url: string | null;
   body: string;
   created_at: string;
+  /** Ako je ovo odgovor, id komentara na koji se odgovara */
+  parent_id: string | null;
+  /** Ko je dao lajk (id korisnika) */
+  comment_likes?: { user_id: string }[] | null;
 };
+
+// Lajkovi komentara (tabela comment_likes)
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const likesTable = () => (supabase as unknown as { from: (t: string) => any }).from("comment_likes");
 
 // Tabela comments nije u generisanim tipovima, pa je čitamo bez njih
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -22,7 +30,7 @@ export function useComments(slug: string) {
     queryKey: ["comments", slug],
     queryFn: async (): Promise<CommentRow[]> => {
       const { data, error } = await commentsTable()
-        .select("id, slug, user_id, nick, avatar_url, body, created_at")
+        .select("id, slug, user_id, nick, avatar_url, body, created_at, parent_id, comment_likes(user_id)")
         .eq("slug", slug)
         .order("created_at", { ascending: true })
         .limit(500);
