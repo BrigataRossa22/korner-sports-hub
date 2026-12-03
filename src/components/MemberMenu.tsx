@@ -318,14 +318,20 @@ export function MemberMenu() {
               >
                 {signup ? "Već imam profil, prijavi me" : "Nemaš profil? Napravi besplatan"}
               </button>
-              <div className="flex items-center justify-between text-xs text-muted-foreground">
-                <button type="button" onClick={reset} className="underline">
-                  Zaboravljena lozinka
-                </button>
-                <Link to="/clanstvo" onClick={() => setOpen(false)} className="underline">
-                  Postani član
-                </Link>
-              </div>
+              <Link
+                to="/clanstvo"
+                onClick={() => setOpen(false)}
+                className="block w-full rounded-md border border-border px-3 py-2 text-center text-sm font-semibold hover:bg-muted"
+              >
+                Postani član
+              </Link>
+              <button
+                type="button"
+                onClick={reset}
+                className="block text-xs text-muted-foreground underline"
+              >
+                Zaboravljena lozinka
+              </button>
             </form>
           )}
 
