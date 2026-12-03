@@ -569,7 +569,7 @@ function StatistikaReprezentacije() {
                     <span className="w-6 shrink-0 text-center font-bold tabular-nums text-muted-foreground">
                       {i + 1}
                     </span>
-                    <PlayerAvatar name={s.player} />
+                    {year === ALL && <PlayerAvatar name={s.player} />}
                     <span className="min-w-0 flex-1 truncate font-semibold">{s.player}</span>
                     <span className="shrink-0 text-2xl font-bold tabular-nums">{s.goals}</span>
                   </li>
