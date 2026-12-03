@@ -22,6 +22,7 @@ const links = [
   { to: "/admin/nova", label: "Nova vijest", exact: false },
   { to: "/admin/raspored", label: "Raspored", exact: false },
   { to: "/admin/tabela", label: "Tabela", exact: false },
+  { to: "/admin/komentatori", label: "Komentari", exact: false },
   { to: "/admin/postavke", label: "Postavke", exact: false },
 ] as const;
 
