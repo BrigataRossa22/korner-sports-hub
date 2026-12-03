@@ -213,7 +213,7 @@ function Klub() {
     </div>
   );
 
-  const { data } = useQuery({
+  const { data, isLoading: detailLoading } = useQuery({
     queryKey: ["club-detail", name],
     queryFn: () => getClubDetail({ data: { name } }),
   });
@@ -221,7 +221,7 @@ function Klub() {
     queryKey: ["club-history-v2", name],
     queryFn: () => getClubHistory({ data: { name } }),
   });
-  const { data: info } = useQuery({
+  const { data: info, isLoading: infoLoading } = useQuery({
     queryKey: ["club-info", name],
     queryFn: () => getClubInfo({ data: { name } }),
   });
@@ -665,6 +665,38 @@ function Klub() {
         </div>
       ),
     });
+  }
+
+  // Dok se učitava klub: skeleton umjesto praznog ekrana
+  if (detailLoading || historyLoading || infoLoading) {
+    return (
+      <div className="mx-auto max-w-6xl px-4 py-8 sm:py-12" role="status" aria-busy="true" aria-label="Učitavanje">
+        <Link to="/klubovi" className="text-sm text-muted-foreground hover:underline">
+          ← Nazad na klubove
+        </Link>
+        <section className="mb-8 mt-3 overflow-hidden rounded-2xl bg-ink">
+          <div className="flex animate-pulse items-center gap-5 px-5 py-8 sm:gap-8 sm:px-8 sm:py-10">
+            <div className="size-24 shrink-0 rounded-full bg-white/15 sm:size-36" />
+            <div className="min-w-0 flex-1 space-y-3">
+              <div className="h-4 w-40 max-w-full rounded bg-white/15" />
+              <div className="h-9 w-64 max-w-full rounded bg-white/20 sm:h-12" />
+              <div className="hidden h-3 w-32 rounded bg-white/10 sm:block" />
+            </div>
+          </div>
+        </section>
+        <div className="mb-8 animate-pulse space-y-2">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="h-12 rounded-lg border border-border bg-card" />
+          ))}
+        </div>
+        <section className="mt-10 rounded-lg border border-border bg-card">
+          <div className="border-b border-border px-4 py-3">
+            <div className="h-5 w-24 animate-pulse rounded bg-muted" />
+          </div>
+          <TableSkeleton rows={6} cols={10} />
+        </section>
+      </div>
+    );
   }
 
   return (
