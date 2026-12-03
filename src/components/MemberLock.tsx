@@ -1,11 +1,10 @@
+import { Link } from "@tanstack/react-router";
 import { Lock } from "lucide-react";
 
 /** Otvara prozor za prijavu u izborniku "Korner članstvo" (gore desno). */
 export function openMemberLogin() {
   if (typeof window !== "undefined") window.dispatchEvent(new Event("korner:login"));
 }
-
-const INSTAGRAM = "https://www.instagram.com/korner_bih/";
 
 /** Cijela stranica zaključana: ključ, poruka i dugme za prijavu. */
 export function LockedPage({ title }: { title: string }) {
@@ -20,8 +19,7 @@ export function LockedPage({ title }: { title: string }) {
       <h1 className="mt-1 font-display text-3xl font-bold uppercase">Zaključano</h1>
       <p className="mt-3 text-base font-medium">Otključajte uz Korner članstvo</p>
       <p className="mt-2 text-sm text-muted-foreground">
-        Ova stranica je dostupna članovima. Ako već imaš profil, prijavi se, a ako ga nemaš, javi nam
-        se.
+        Ova stranica je dostupna članovima. Ako već imaš profil, prijavi se, a ako ga nemaš, postani član.
       </p>
       <div className="mt-6 flex flex-wrap justify-center gap-3">
         <button
@@ -31,14 +29,12 @@ export function LockedPage({ title }: { title: string }) {
         >
           Prijavi se
         </button>
-        <a
-          href={INSTAGRAM}
-          target="_blank"
-          rel="noreferrer"
+        <Link
+          to="/clanstvo"
           className="rounded-md border border-border bg-card px-5 py-2.5 text-sm font-semibold hover:bg-muted"
         >
           Postani član
-        </a>
+        </Link>
       </div>
     </div>
   );
