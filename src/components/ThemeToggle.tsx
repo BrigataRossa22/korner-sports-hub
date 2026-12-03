@@ -3,7 +3,7 @@ import { Moon, Sun } from "lucide-react";
 
 const KEY = "theme";
 
-/** Dugme za prebacivanje između svijetlog i tamnog načina (u izborniku članstva). Izbor se pamti u browseru. */
+/** Okruglo dugme u zaglavlju (pored članstva): jednim klikom svijetli ili tamni način. Izbor se pamti u browseru. */
 export function ThemeToggle() {
   const [dark, setDark] = useState(false);
   const [ready, setReady] = useState(false);
@@ -31,10 +31,9 @@ export function ThemeToggle() {
       onClick={toggle}
       aria-label={dark ? "Prebaci na svijetli način" : "Prebaci na tamni način"}
       title={dark ? "Svijetli način" : "Tamni način"}
-      className="flex w-full items-center gap-2.5 rounded-md px-2 py-2.5 text-sm font-semibold text-foreground hover:bg-muted"
+      className="grid size-8 place-items-center rounded-full border border-white/25 text-ink-foreground/85 transition-colors hover:border-white/50 hover:text-primary-foreground"
     >
-      {ready && dark ? <Sun className="size-4 text-primary" /> : <Moon className="size-4 text-primary" />}
-      {ready && dark ? "Svijetli način" : "Tamni način"}
+      {ready && dark ? <Sun className="size-4" /> : <Moon className="size-4" />}
     </button>
   );
 }
