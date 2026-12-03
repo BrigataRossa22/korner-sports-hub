@@ -1,0 +1,161 @@
+import { useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Check, Copy, CreditCard, KeyRound, Mail, Send, Sparkles } from "lucide-react";
+import { LoadError } from "@/components/RouteFallbacks";
+import { openMemberLogin } from "@/components/MemberLock";
+
+// ---------------------------------------------------------------------------
+// OVDJE UPIŠI PODATKE ZA UPLATU (ostavi "" ako nešto još nemaš, taj red se neće prikazati)
+// ---------------------------------------------------------------------------
+const PRICE = ""; // npr. "20 KM godišnje"
+const RECIPIENT = ""; // npr. "Ime i prezime ili naziv udruženja"
+const BANK = ""; // npr. "Raiffeisen Bank"
+const ACCOUNT = ""; // broj računa ili IBAN
+const NOTE = ""; // npr. "Korner članstvo + tvoj email"
+// ---------------------------------------------------------------------------
+
+const INSTAGRAM = "https://www.instagram.com/korner_bih/";
+const EMAIL = "kornerbih@outlook.com";
+
+export const Route = createFileRoute("/clanstvo")({
+  head: () => ({
+    meta: [
+      { title: "Korner članstvo — Korner BiH" },
+      {
+        name: "description",
+        content: "Postani Korner član: šta dobijaš, kako se plaća članstvo i kako se prijaviti.",
+      },
+      { property: "og:title", content: "Korner članstvo — Korner BiH" },
+      { property: "og:description", content: "Postani Korner član i otključaj sve." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  errorComponent: LoadError,
+  component: Clanstvo,
+});
+
+const BENEFITS = [
+  "Sav zaključani sadržaj: gledanost, strijelci i statistike u arhivi",
+  "Međusobni omjeri klubova (H2H)",
+  "Vlastiti profil: nadimak, slika i omiljeni klub",
+  "Groundhopping: dnevnik utakmica koje si gledao uživo, statistika i mapa stadiona",
+  "Za kasnije: sačuvaj vijesti koje želiš pročitati",
+  "Komentarisanje ispod vijesti",
+  "Podrška portalu koji čuva historiju našeg fudbala",
+];
+
+const STEPS = [
+  {
+    icon: CreditCard,
+    title: "Uplati članarinu",
+    text: "Uplati na račun naveden ispod. U svrhu uplate upiši email s kojim želiš da se prijavljuješ.",
+  },
+  {
+    icon: Send,
+    title: "Pošalji nam potvrdu",
+    text: "Pošalji potvrdu o uplati na Instagram (korner_bih) ili na naš email.",
+  },
+  {
+    icon: KeyRound,
+    title: "Dobij profil",
+    text: "Napravimo ti profil i pošaljemo podatke za prijavu. Nakon toga je sve otključano.",
+  },
+];
+
+function CopyRow({ label, value, copy }: { label: string; value: string; copy?: boolean }) {
+  const [done, setDone] = useState(false);
+  if (!value) return null;
+  return (
+    <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-3 first:border-t-0">
+      <div className="min-w-0">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          {label}
+        </p>
+        <p className="mt-0.5 break-all font-semibold">{value}</p>
+      </div>
+      {copy && (
+        <button
+          type="button"
+          onClick={() => {
+            void navigator.clipboard?.writeText(value).then(() => {
+              setDone(true);
+              setTimeout(() => setDone(false), 2000);
+            });
+          }}
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-semibold hover:bg-muted"
+        >
+          {done ? <Check className="size-3.5 text-primary" /> : <Copy className="size-3.5" />}
+          {done ? "Kopirano" : "Kopiraj"}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function Clanstvo() {
+  const hasPayment = Boolean(PRICE || RECIPIENT || BANK || ACCOUNT || NOTE);
+
+  return (
+    <div className="mx-auto max-w-3xl px-4 py-8 sm:py-12">
+      <div className="rule-top pt-3">
+        <p className="kicker">Korner BiH</p>
+        <h1 className="mt-2 font-display text-4xl uppercase sm:text-5xl">Korner članstvo</h1>
+        <p className="mt-3 max-w-2xl text-lg text-foreground/85">
+          Postani dio zajednice koja čuva i prati bosanskohercegovački fudbal, i otključaj sve što
+          smo skupili u arhivi.
+        </p>
+      </div>
+
+      {/* Šta dobijaš */}
+      <section className="mt-10">
+        <h2 className="flex items-center gap-2 border-b-2 border-primary pb-1.5 font-display text-2xl uppercase">
+          <Sparkles className="size-5 text-primary" /> Šta dobijaš
+        </h2>
+        <ul className="mt-5 space-y-3">
+          {BENEFITS.map((b) => (
+            <li key={b} className="flex items-start gap-3">
+              <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                <Check className="size-3" strokeWidth={3} />
+              </span>
+              <span className="leading-relaxed">{b}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* Kako do članstva */}
+      <section className="mt-12">
+        <h2 className="border-b-2 border-primary pb-1.5 font-display text-2xl uppercase">
+          Kako do članstva
+        </h2>
+        <ol className="mt-5 grid gap-4 sm:grid-cols-3">
+          {STEPS.map((s, i) => (
+            <li key={s.title} className="rounded-xl border border-border bg-card p-4">
+              <div className="flex items-center gap-3">
+                <span className="flex size-9 items-center justify-center rounded-full bg-primary/10 text-primary">
+                  <s.icon className="size-5" />
+                </span>
+                <span className="font-display text-sm font-bold uppercase tracking-[0.15em] text-primary">
+                  Korak {i + 1}
+                </span>
+              </div>
+              <h3 className="mt-3 text-base font-semibold">{s.title}</h3>
+              <p className="mt-1 text-sm leading-relaxed text-foreground/80">{s.text}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      {/* Podaci za uplatu */}
+      <section className="mt-12">
+        <h2 className="border-b-2 border-primary pb-1.5 font-display text-2xl uppercase">
+          Podaci za uplatu
+        </h2>
+        {hasPayment ? (
+          <div className="mt-5 overflow-hidden rounded-xl border border-border bg-card">
+            <CopyRow label="Cijena članstva" value={PRICE} />
+            <CopyRow label="Primalac" value={RECIPIENT} copy />
+            <CopyRow label="Banka" value={BANK} />
+            <CopyRow label="Broj računa" value={ACCOUNT} copy />
+            <CopyRow label="Svrha uplate" value={NOTE} copy />
