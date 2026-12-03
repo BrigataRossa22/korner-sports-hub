@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown } from "lucide-react";
 import { ClubPrvaLiga } from "@/components/ClubPrvaLiga";
@@ -150,6 +150,12 @@ function Klub() {
   const clubCrest = useClubCrest();
   const [pickComp, setPickComp] = useState<Comp>("liga");
   const navigate = useNavigate();
+  const router = useRouter();
+  // Nazad: vraća tamo odakle si došao (vječna lista, klubovi...), a ako nema historije, na klubove
+  const goBack = () => {
+    if (router.history.canGoBack()) router.history.back();
+    else void navigate({ to: "/klubovi" });
+  };
   // Uspjesi / Trofeji / Najbolji strijelci / U Evropi jedan ispod drugog, otvara se onaj koji izabereš
   const [mobileOpen, setMobileOpen] = useState<string | null>(null);
 
@@ -671,9 +677,9 @@ function Klub() {
   if (detailLoading || historyLoading || infoLoading) {
     return (
       <div className="mx-auto max-w-6xl px-4 py-8 sm:py-12" role="status" aria-busy="true" aria-label="Učitavanje">
-        <Link to="/klubovi" className="text-sm text-muted-foreground hover:underline">
-          ← Nazad na klubove
-        </Link>
+        <button type="button" onClick={goBack} className="text-sm text-muted-foreground hover:underline">
+          ← Nazad
+        </button>
         <section className="mb-8 mt-3 overflow-hidden rounded-2xl bg-ink">
           <div className="flex animate-pulse items-center gap-5 px-5 py-8 sm:gap-8 sm:px-8 sm:py-10">
             <div className="size-24 shrink-0 rounded-full bg-white/15 sm:size-36" />
@@ -701,9 +707,9 @@ function Klub() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:py-12">
-      <Link to="/klubovi" className="text-sm text-muted-foreground hover:underline">
-        ← Nazad na klubove
-      </Link>
+      <button type="button" onClick={goBack} className="text-sm text-muted-foreground hover:underline">
+        ← Nazad
+      </button>
 
       {/* ---- Naslovni dio kluba: grb, ime, godina osnivanja | stadion, slika stadiona u pozadini ---- */}
       <section className="relative mb-8 mt-3 overflow-hidden rounded-2xl bg-ink text-white">
