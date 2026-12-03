@@ -10,7 +10,7 @@ export const Route = createFileRoute("/reprezentacija-statistika")({
       { title: "Statistika reprezentacije — Korner BiH" },
       {
         name: "description",
-        content: "Statistika A reprezentacije Bosne i Hercegovine: najbolji strijelci i treneri.",
+        content: "Statistika A reprezentacije Bosne i Hercegovine: najbolji strijelci i selektori.",
       },
     ],
   }),
@@ -190,7 +190,7 @@ function buildScorers(goals: NationalGoal[]): Scorer[] {
 
 const OPTIONS: { id: Tab; title: string; text: string }[] = [
   { id: "strijelci", title: "Najbolji strijelci", text: "Svi strijelci reprezentacije od 1995." },
-  { id: "treneri", title: "Treneri", text: "Statistika selektora reprezentacije" },
+  { id: "treneri", title: "Selektori", text: "Statistika selektora reprezentacije" },
 ];
 
 function CoachesView() {
@@ -264,7 +264,7 @@ function CoachesView() {
         {(
           [
             ["mandati", "Po mandatima"],
-            ["ukupno", "Ukupno po treneru"],
+            ["ukupno", "Ukupno po selektoru"],
           ] as const
         ).map(([id, label]) => (
           <button
