@@ -19,7 +19,7 @@ export function SiteFooter() {
             Korner
           </p>
           <p className="mt-2 max-w-xs text-sm text-ink-foreground/70">
-            Sportski portal iz Bosne i Hercegovine. Fudbal, košarka i sve što se dešava na terenu i
+            Sportski portal iz Bosne i Hercegovine. Fudbal, i sve što se dešava na terenu i
             oko njega.
           </p>
         </div>
