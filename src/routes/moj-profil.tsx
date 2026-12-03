@@ -160,16 +160,17 @@ function MojProfil() {
   const m = useMembership();
   const { dio } = Route.useSearch();
   if (m.loading) return <div className="min-h-[60vh]" />;
-  if (!m.hasAccess) return <LockedPage title="Moj profil" />;
+  if (!m.signedIn) return <LockedPage title="Moj profil" />;
   return (
     <Profile
+      full={m.hasAccess}
       email={m.email}
       isAdmin={m.isAdmin}
       nick={m.nick}
       avatarUrl={m.avatarUrl}
       favClub={m.favClub}
       userId={m.userId}
-      dio={dio ?? "profil"}
+      dio={m.hasAccess ? (dio ?? "profil") : "profil"}
     />
   );
 }
@@ -383,6 +384,7 @@ function NickForm({ userId, nick }: { userId: string; nick: string }) {
 type Tab = "stat" | "map" | "add" | "mine";
 
 function Profile({
+  full,
   email,
   isAdmin,
   nick,
@@ -391,6 +393,7 @@ function Profile({
   userId,
   dio,
 }: {
+  full: boolean;
   email: string;
   isAdmin: boolean;
   nick: string;
@@ -719,7 +722,7 @@ function Profile({
             <p className="break-all text-xs text-ink-foreground/60">{email}</p>
             <p className="mt-1 inline-flex items-center gap-1.5 text-sm text-ink-foreground/75">
               <Crown className="size-4 text-primary" />
-              {roleBadge || (isAdmin ? "Admin" : "Korner član")}
+              {roleBadge || (isAdmin ? "Admin" : full ? "Korner član" : "Besplatan profil")}
             </p>
           </div>
           <button
@@ -746,35 +749,41 @@ function Profile({
           >
             <User className="size-4" /> Profil
           </Link>
-          <Link
-            to="/moj-profil"
-            search={{ dio: "groundhopping" }}
-            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-2 font-display text-xs font-semibold uppercase tracking-wide sm:gap-2 sm:px-4 sm:text-sm ${
-              dio === "groundhopping"
-                ? "bg-primary text-primary-foreground"
-                : "border border-border bg-card hover:bg-muted"
-            }`}
-          >
-            <MapPin className="size-4" /> Groundhopping
-          </Link>
-          <Link
-            to="/moj-profil"
-            search={{ dio: "kasnije" }}
-            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-2 font-display text-xs font-semibold uppercase tracking-wide sm:gap-2 sm:px-4 sm:text-sm ${
-              dio === "kasnije"
-                ? "bg-primary text-primary-foreground"
-                : "border border-border bg-card hover:bg-muted"
-            }`}
-          >
-            <Bookmark className="size-4" /> Za kasnije
-          </Link>
+          {full && (
+            <>
+              <Link
+                to="/moj-profil"
+                search={{ dio: "groundhopping" }}
+                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-2 font-display text-xs font-semibold uppercase tracking-wide sm:gap-2 sm:px-4 sm:text-sm ${
+                  dio === "groundhopping"
+                    ? "bg-primary text-primary-foreground"
+                    : "border border-border bg-card hover:bg-muted"
+                }`}
+              >
+                <MapPin className="size-4" /> Groundhopping
+              </Link>
+              <Link
+                to="/moj-profil"
+                search={{ dio: "kasnije" }}
+                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-2 font-display text-xs font-semibold uppercase tracking-wide sm:gap-2 sm:px-4 sm:text-sm ${
+                  dio === "kasnije"
+                    ? "bg-primary text-primary-foreground"
+                    : "border border-border bg-card hover:bg-muted"
+                }`}
+              >
+                <Bookmark className="size-4" /> Za kasnije
+              </Link>
+            </>
+          )}
         </nav>
 
         {dio === "profil" && (
           <section className="mt-6">
             <h1 className="font-display text-3xl font-bold uppercase">Moj profil</h1>
             <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-              Ovdje biraš nadimak, sliku i svoj klub, a utakmice bilježiš u dijelu Groundhopping.
+              {full
+                ? "Ovdje biraš nadimak, sliku i svoj klub, a utakmice bilježiš u dijelu Groundhopping."
+                : "Ovdje biraš nadimak, sliku i svoj klub. Komentarisati možeš kad potvrdimo tvoj profil."}
             </p>
             <div className="mt-6 grid gap-5 md:grid-cols-2">
               <AvatarForm userId={userId} avatarUrl={avatarUrl} name={shownName} />
