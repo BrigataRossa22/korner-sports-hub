@@ -8,8 +8,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { StaffBadge, useStaffBadges } from "@/lib/use-staff-badges";
 import { useMembership } from "@/lib/use-membership";
 
-const INSTAGRAM = "https://www.instagram.com/korner_bih/";
-
 /** Izbornik "Korner članstvo" gore desno: prijava, status i odjava. */
 export function MemberMenu() {
   const m = useMembership();
@@ -144,14 +142,13 @@ export function MemberMenu() {
               ) : (
                 <div className="mt-3 rounded-md bg-muted px-3 py-2 text-muted-foreground">
                   Ovaj profil nema aktivno članstvo.{" "}
-                  <a
-                    href={INSTAGRAM}
-                    target="_blank"
-                    rel="noreferrer"
+                  <Link
+                    to="/clanstvo"
+                    onClick={() => setOpen(false)}
                     className="font-semibold text-foreground underline"
                   >
-                    Javi nam se
-                  </a>
+                    Postani član
+                  </Link>
                   .
                 </div>
               )}
@@ -252,9 +249,9 @@ export function MemberMenu() {
                 <button type="button" onClick={reset} className="underline">
                   Zaboravljena lozinka
                 </button>
-                <a href={INSTAGRAM} target="_blank" rel="noreferrer" className="underline">
+                <Link to="/clanstvo" onClick={() => setOpen(false)} className="underline">
                   Postani član
-                </a>
+                </Link>
               </div>
             </form>
           )}
