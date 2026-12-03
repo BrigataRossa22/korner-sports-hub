@@ -19,6 +19,8 @@ export type Membership = {
   isMember: boolean;
   /** Smije vidjeti zaključani sadržaj: član ili admin */
   hasAccess: boolean;
+  /** Smije komentarisati: član, admin ili besplatan profil koji smo potvrdili */
+  canComment: boolean;
 };
 
 const LOADING: Membership = {
@@ -32,6 +34,7 @@ const LOADING: Membership = {
   isAdmin: false,
   isMember: false,
   hasAccess: false,
+  canComment: false,
 };
 
 const SIGNED_OUT: Membership = { ...LOADING, loading: false };
@@ -81,6 +84,25 @@ async function load() {
       avatarUrl = "";
       favClub = "";
     }
+    // Besplatan profil: smije komentarisati tek kad ga potvrdimo (tabela comment_approvals)
+    let approved = false;
+    if (!isAdmin && !isMember) {
+      try {
+        const { data: ap } = await (
+          supabase as unknown as {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            from: (t: string) => any;
+          }
+        )
+          .from("comment_approvals")
+          .select("approved")
+          .eq("user_id", user.id)
+          .maybeSingle();
+        approved = ap?.approved === true;
+      } catch {
+        approved = false;
+      }
+    }
     set({
       loading: false,
       signedIn: true,
@@ -92,6 +114,7 @@ async function load() {
       isAdmin,
       isMember,
       hasAccess: isAdmin || isMember,
+      canComment: isAdmin || isMember || approved,
     });
   } catch {
     set(SIGNED_OUT);
