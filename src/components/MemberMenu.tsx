@@ -8,7 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { StaffBadge, useStaffBadges } from "@/lib/use-staff-badges";
 import { useMembership } from "@/lib/use-membership";
 
-/** Izbornik "Korner članstvo" gore desno: prijava, status i odjava. */
+/** Izbornik "Korner članstvo" gore desno: prijava, status i odjava. Pored njega dugme za svijetli/tamni način. */
 export function MemberMenu() {
   const m = useMembership();
   const badge = useStaffBadges()(m.userId);
@@ -121,226 +121,224 @@ export function MemberMenu() {
   const active = m.hasAccess;
 
   return (
-    <div ref={box} className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        aria-label="Korner članstvo"
-        className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-display text-xs font-semibold uppercase tracking-wide transition-colors ${
-          active
-            ? "border-primary bg-primary text-primary-foreground"
-            : "border-white/25 text-ink-foreground/85 hover:border-white/50 hover:text-primary-foreground"
-        }`}
-      >
-        {active ? <Crown className="size-4" /> : <Lock className="size-4" />}
-        <span className="hidden sm:inline">Korner članstvo</span>
-      </button>
+    <div className="flex items-center gap-2">
+      <ThemeToggle />
+      <div ref={box} className="relative">
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+          aria-label="Korner članstvo"
+          className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-display text-xs font-semibold uppercase tracking-wide transition-colors ${
+            active
+              ? "border-primary bg-primary text-primary-foreground"
+              : "border-white/25 text-ink-foreground/85 hover:border-white/50 hover:text-primary-foreground"
+          }`}
+        >
+          {active ? <Crown className="size-4" /> : <Lock className="size-4" />}
+          <span className="hidden sm:inline">Korner članstvo</span>
+        </button>
 
-      {open && (
-        <div className="absolute right-0 top-full z-50 mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-xl border border-border bg-card p-4 text-card-foreground shadow-xl">
-          <p className="font-display text-sm font-bold uppercase tracking-wide">Korner članstvo</p>
+        {open && (
+          <div className="absolute right-0 top-full z-50 mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-xl border border-border bg-card p-4 text-card-foreground shadow-xl">
+            <p className="font-display text-sm font-bold uppercase tracking-wide">Korner članstvo</p>
 
-          {m.loading ? (
-            <p className="mt-3 text-sm text-muted-foreground">Učitavam…</p>
-          ) : m.signedIn ? (
-            <div className="mt-3 text-sm">
-              {/* Ko je prijavljen */}
-              <div className="flex items-center gap-3">
-                <Avatar
-                  url={m.avatarUrl}
-                  name={m.nick || m.email.split("@")[0] || "?"}
-                  className="size-11 text-base"
-                />
-                <div className="min-w-0">
-                  <p className="flex items-center gap-1.5 font-display text-base font-bold">
-                    <span className="truncate">{m.nick || m.email.split("@")[0]}</span>
-                    {m.favClub && <FavCrest club={m.favClub} className="size-5" />}
-                    <StaffBadge label={badge} />
+            {m.loading ? (
+              <p className="mt-3 text-sm text-muted-foreground">Učitavam…</p>
+            ) : m.signedIn ? (
+              <div className="mt-3 text-sm">
+                {/* Ko je prijavljen */}
+                <div className="flex items-center gap-3">
+                  <Avatar
+                    url={m.avatarUrl}
+                    name={m.nick || m.email.split("@")[0] || "?"}
+                    className="size-11 text-base"
+                  />
+                  <div className="min-w-0">
+                    <p className="flex items-center gap-1.5 font-display text-base font-bold">
+                      <span className="truncate">{m.nick || m.email.split("@")[0]}</span>
+                      {m.favClub && <FavCrest club={m.favClub} className="size-5" />}
+                      <StaffBadge label={badge} />
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground">{m.email}</p>
+                  </div>
+                </div>
+
+                {m.isAdmin ? (
+                  <p className="mt-3 rounded-md bg-primary/10 px-3 py-2 font-medium text-primary">
+                    {badge || "Admin"} · vidiš sve
                   </p>
-                  <p className="truncate text-xs text-muted-foreground">{m.email}</p>
-                </div>
-              </div>
-
-              {m.isAdmin ? (
-                <p className="mt-3 rounded-md bg-primary/10 px-3 py-2 font-medium text-primary">
-                  {badge || "Admin"} · vidiš sve
-                </p>
-              ) : m.isMember ? (
-                <p className="mt-3 rounded-md bg-primary/10 px-3 py-2 font-medium text-primary">
-                  Korner član · sve je otključano
-                </p>
-              ) : m.canComment ? (
-                <div className="mt-3 rounded-md bg-muted px-3 py-2 text-muted-foreground">
-                  Besplatan profil: možeš komentarisati. Za sav sadržaj{" "}
-                  <Link
-                    to="/clanstvo"
-                    onClick={() => setOpen(false)}
-                    className="font-semibold text-foreground underline"
-                  >
-                    postani član
-                  </Link>
-                  .
-                </div>
-              ) : (
-                <div className="mt-3 rounded-md bg-muted px-3 py-2 text-muted-foreground">
-                  Tvoj besplatan profil čeka potvrdu za komentare. Za sav sadržaj{" "}
-                  <Link
-                    to="/clanstvo"
-                    onClick={() => setOpen(false)}
-                    className="font-semibold text-foreground underline"
-                  >
-                    postani član
-                  </Link>
-                  .
-                </div>
-              )}
-
-              <div className="mt-3 border-t border-border pt-2">
-                {!m.hasAccess && (
-                  <Link
-                    to="/moj-profil"
-                    search={{ dio: "profil" }}
-                    onClick={() => setOpen(false)}
-                    className="flex items-center gap-2.5 rounded-md px-2 py-2.5 font-semibold hover:bg-muted"
-                  >
-                    <User className="size-4 text-primary" />
-                    Moj profil
-                  </Link>
+                ) : m.isMember ? (
+                  <p className="mt-3 rounded-md bg-primary/10 px-3 py-2 font-medium text-primary">
+                    Korner član · sve je otključano
+                  </p>
+                ) : m.canComment ? (
+                  <div className="mt-3 rounded-md bg-muted px-3 py-2 text-muted-foreground">
+                    Besplatan profil: možeš komentarisati. Za sav sadržaj{" "}
+                    <Link
+                      to="/clanstvo"
+                      onClick={() => setOpen(false)}
+                      className="font-semibold text-foreground underline"
+                    >
+                      postani član
+                    </Link>
+                    .
+                  </div>
+                ) : (
+                  <div className="mt-3 rounded-md bg-muted px-3 py-2 text-muted-foreground">
+                    Tvoj besplatan profil čeka potvrdu za komentare. Za sav sadržaj{" "}
+                    <Link
+                      to="/clanstvo"
+                      onClick={() => setOpen(false)}
+                      className="font-semibold text-foreground underline"
+                    >
+                      postani član
+                    </Link>
+                    .
+                  </div>
                 )}
-                {m.hasAccess && (
-                  <div>
-                    <button
-                      type="button"
-                      onClick={() => setProfOpen((v) => !v)}
-                      aria-expanded={profOpen}
-                      className="flex w-full items-center gap-2.5 rounded-md px-2 py-2.5 font-semibold hover:bg-muted"
+
+                <div className="mt-3 border-t border-border pt-2">
+                  {!m.hasAccess && (
+                    <Link
+                      to="/moj-profil"
+                      search={{ dio: "profil" }}
+                      onClick={() => setOpen(false)}
+                      className="flex items-center gap-2.5 rounded-md px-2 py-2.5 font-semibold hover:bg-muted"
                     >
                       <User className="size-4 text-primary" />
                       Moj profil
-                      <ChevronDown
-                        className={`ml-auto size-4 text-muted-foreground transition-transform ${
-                          profOpen ? "rotate-180" : ""
-                        }`}
-                      />
-                    </button>
-                    {profOpen && (
-                      <div className="ml-4 border-l-2 border-primary/30 pl-2">
-                        <Link
-                          to="/moj-profil"
-                          search={{ dio: "profil" }}
-                          onClick={() => setOpen(false)}
-                          className="flex items-center gap-2.5 rounded-md px-2 py-2 hover:bg-muted"
-                        >
-                          <User className="size-4 text-muted-foreground" />
-                          Profil i nadimak
-                        </Link>
-                        <Link
-                          to="/moj-profil"
-                          search={{ dio: "groundhopping" }}
-                          onClick={() => setOpen(false)}
-                          className="flex items-center gap-2.5 rounded-md px-2 py-2 hover:bg-muted"
-                        >
-                          <MapPin className="size-4 text-muted-foreground" />
-                          Groundhopping
-                        </Link>
-                        <Link
-                          to="/moj-profil"
-                          search={{ dio: "kasnije" }}
-                          onClick={() => setOpen(false)}
-                          className="flex items-center gap-2.5 rounded-md px-2 py-2 hover:bg-muted"
-                        >
-                          <Bookmark className="size-4 text-muted-foreground" />
-                          Za kasnije
-                        </Link>
-                      </div>
-                    )}
-                  </div>
-                )}
+                    </Link>
+                  )}
+                  {m.hasAccess && (
+                    <div>
+                      <button
+                        type="button"
+                        onClick={() => setProfOpen((v) => !v)}
+                        aria-expanded={profOpen}
+                        className="flex w-full items-center gap-2.5 rounded-md px-2 py-2.5 font-semibold hover:bg-muted"
+                      >
+                        <User className="size-4 text-primary" />
+                        Moj profil
+                        <ChevronDown
+                          className={`ml-auto size-4 text-muted-foreground transition-transform ${
+                            profOpen ? "rotate-180" : ""
+                          }`}
+                        />
+                      </button>
+                      {profOpen && (
+                        <div className="ml-4 border-l-2 border-primary/30 pl-2">
+                          <Link
+                            to="/moj-profil"
+                            search={{ dio: "profil" }}
+                            onClick={() => setOpen(false)}
+                            className="flex items-center gap-2.5 rounded-md px-2 py-2 hover:bg-muted"
+                          >
+                            <User className="size-4 text-muted-foreground" />
+                            Profil i nadimak
+                          </Link>
+                          <Link
+                            to="/moj-profil"
+                            search={{ dio: "groundhopping" }}
+                            onClick={() => setOpen(false)}
+                            className="flex items-center gap-2.5 rounded-md px-2 py-2 hover:bg-muted"
+                          >
+                            <MapPin className="size-4 text-muted-foreground" />
+                            Groundhopping
+                          </Link>
+                          <Link
+                            to="/moj-profil"
+                            search={{ dio: "kasnije" }}
+                            onClick={() => setOpen(false)}
+                            className="flex items-center gap-2.5 rounded-md px-2 py-2 hover:bg-muted"
+                          >
+                            <Bookmark className="size-4 text-muted-foreground" />
+                            Za kasnije
+                          </Link>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    onClick={signOut}
+                    className="flex w-full items-center gap-2.5 rounded-md px-2 py-2.5 font-semibold text-muted-foreground hover:bg-muted hover:text-foreground"
+                  >
+                    <LogOut className="size-4" />
+                    Odjava
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={signup ? signUp : signIn} className="mt-3 space-y-3">
+                <p className="text-xs text-muted-foreground">
+                  {signup
+                    ? "Besplatan profil: nakon što ga potvrdimo, možeš komentarisati vijesti."
+                    : "Prijavi se svojim profilom."}
+                </p>
+                <input
+                  type="email"
+                  required
+                  autoComplete="email"
+                  placeholder="Email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+                />
+                <input
+                  type="password"
+                  required
+                  autoComplete={signup ? "new-password" : "current-password"}
+                  placeholder="Lozinka"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+                />
+                {error && <p className="text-xs font-medium text-destructive">{error}</p>}
+                {notice && <p className="text-xs font-medium text-primary">{notice}</p>}
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="w-full rounded-md bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-60"
+                >
+                  {signup
+                    ? busy
+                      ? "Pravim profil…"
+                      : "Napravi besplatan profil"
+                    : busy
+                      ? "Prijavljujem…"
+                      : "Prijavi se"}
+                </button>
                 <button
                   type="button"
-                  onClick={signOut}
-                  className="flex w-full items-center gap-2.5 rounded-md px-2 py-2.5 font-semibold text-muted-foreground hover:bg-muted hover:text-foreground"
+                  onClick={() => {
+                    setSignup((v) => !v);
+                    setError("");
+                    setNotice("");
+                  }}
+                  className="w-full rounded-md border border-border px-3 py-2 text-sm font-semibold hover:bg-muted"
                 >
-                  <LogOut className="size-4" />
-                  Odjava
+                  {signup ? "Već imam profil, prijavi me" : "Nemaš profil? Napravi besplatan"}
                 </button>
-              </div>
-            </div>
-          ) : (
-            <form onSubmit={signup ? signUp : signIn} className="mt-3 space-y-3">
-              <p className="text-xs text-muted-foreground">
-                {signup
-                  ? "Besplatan profil: nakon što ga potvrdimo, možeš komentarisati vijesti."
-                  : "Prijavi se svojim profilom."}
-              </p>
-              <input
-                type="email"
-                required
-                autoComplete="email"
-                placeholder="Email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
-              />
-              <input
-                type="password"
-                required
-                autoComplete={signup ? "new-password" : "current-password"}
-                placeholder="Lozinka"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
-              />
-              {error && <p className="text-xs font-medium text-destructive">{error}</p>}
-              {notice && <p className="text-xs font-medium text-primary">{notice}</p>}
-              <button
-                type="submit"
-                disabled={busy}
-                className="w-full rounded-md bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-60"
-              >
-                {signup
-                  ? busy
-                    ? "Pravim profil…"
-                    : "Napravi besplatan profil"
-                  : busy
-                    ? "Prijavljujem…"
-                    : "Prijavi se"}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setSignup((v) => !v);
-                  setError("");
-                  setNotice("");
-                }}
-                className="w-full rounded-md border border-border px-3 py-2 text-sm font-semibold hover:bg-muted"
-              >
-                {signup ? "Već imam profil, prijavi me" : "Nemaš profil? Napravi besplatan"}
-              </button>
-              <Link
-                to="/clanstvo"
-                onClick={() => setOpen(false)}
-                className="block w-full rounded-md border border-border px-3 py-2 text-center text-sm font-semibold hover:bg-muted"
-              >
-                Postani član
-              </Link>
-              <button
-                type="button"
-                onClick={reset}
-                className="block text-xs text-muted-foreground underline"
-              >
-                Zaboravljena lozinka
-              </button>
-            </form>
-          )}
-
-          {/* Tamni način: uvijek na dnu izbornika, ispod "Postani član" */}
-          <div className="mt-3 border-t border-border pt-2">
-            <ThemeToggle />
+                <Link
+                  to="/clanstvo"
+                  onClick={() => setOpen(false)}
+                  className="block w-full rounded-md border border-border px-3 py-2 text-center text-sm font-semibold hover:bg-muted"
+                >
+                  Postani član
+                </Link>
+                <button
+                  type="button"
+                  onClick={reset}
+                  className="block text-xs text-muted-foreground underline"
+                >
+                  Zaboravljena lozinka
+                </button>
+              </form>
+            )}
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }
