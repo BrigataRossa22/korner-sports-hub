@@ -13,7 +13,7 @@ export function Loader({ className = "py-12" }: { className?: string }) {
         <img
           src="/korner-logo.png"
           alt=""
-          className="absolute inset-[9px] size-[calc(100%-18px)] animate-pulse rounded-md object-contain"
+          className="absolute inset-[7px] size-[calc(100%-14px)] animate-pulse rounded-full bg-white object-cover"
         />
       </div>
     </div>
