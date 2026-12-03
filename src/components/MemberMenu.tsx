@@ -19,6 +19,7 @@ export function MemberMenu() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [profOpen, setProfOpen] = useState(false);
+  const [signup, setSignup] = useState(false);
   const box = useRef<HTMLDivElement>(null);
 
   // Zaključane stranice otvaraju prijavu preko ovog događaja
@@ -64,6 +65,36 @@ export function MemberMenu() {
     }
     setPassword("");
     setOpen(false);
+  }
+
+  async function signUp(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    setNotice("");
+    if (password.length < 6) {
+      setError("Lozinka mora imati najmanje 6 znakova.");
+      return;
+    }
+    setBusy(true);
+    const { data, error: err } = await supabase.auth.signUp({
+      email,
+      password,
+      options: { emailRedirectTo: window.location.origin },
+    });
+    setBusy(false);
+    if (err) {
+      setError(
+        err.message.toLowerCase().includes("already")
+          ? "Ovaj email već ima profil. Prijavi se."
+          : "Pravljenje profila nije uspjelo. Pokušaj ponovo.",
+      );
+      return;
+    }
+    setPassword("");
+    if (!data.session) {
+      setNotice("Profil je napravljen. Provjeri email (i spam), potvrdi adresu pa se prijavi.");
+      setSignup(false);
+    }
   }
 
   async function reset() {
@@ -139,21 +170,44 @@ export function MemberMenu() {
                 <p className="mt-3 rounded-md bg-primary/10 px-3 py-2 font-medium text-primary">
                   Korner član · sve je otključano
                 </p>
-              ) : (
+              ) : m.canComment ? (
                 <div className="mt-3 rounded-md bg-muted px-3 py-2 text-muted-foreground">
-                  Ovaj profil nema aktivno članstvo.{" "}
+                  Besplatan profil: možeš komentarisati. Za sav sadržaj{" "}
                   <Link
                     to="/clanstvo"
                     onClick={() => setOpen(false)}
                     className="font-semibold text-foreground underline"
                   >
-                    Postani član
+                    postani član
+                  </Link>
+                  .
+                </div>
+              ) : (
+                <div className="mt-3 rounded-md bg-muted px-3 py-2 text-muted-foreground">
+                  Tvoj besplatan profil čeka potvrdu za komentare. Za sav sadržaj{" "}
+                  <Link
+                    to="/clanstvo"
+                    onClick={() => setOpen(false)}
+                    className="font-semibold text-foreground underline"
+                  >
+                    postani član
                   </Link>
                   .
                 </div>
               )}
 
               <div className="mt-3 border-t border-border pt-2">
+                {!m.hasAccess && (
+                  <Link
+                    to="/moj-profil"
+                    search={{ dio: "profil" }}
+                    onClick={() => setOpen(false)}
+                    className="flex items-center gap-2.5 rounded-md px-2 py-2.5 font-semibold hover:bg-muted"
+                  >
+                    <User className="size-4 text-primary" />
+                    Moj profil
+                  </Link>
+                )}
                 {m.hasAccess && (
                   <div>
                     <button
@@ -214,9 +268,11 @@ export function MemberMenu() {
               </div>
             </div>
           ) : (
-            <form onSubmit={signIn} className="mt-3 space-y-3">
+            <form onSubmit={signup ? signUp : signIn} className="mt-3 space-y-3">
               <p className="text-xs text-muted-foreground">
-                Prijavi se profilom koji si dobio uz članstvo.
+                {signup
+                  ? "Besplatan profil: nakon što ga potvrdimo, možeš komentarisati vijesti."
+                  : "Prijavi se svojim profilom."}
               </p>
               <input
                 type="email"
@@ -230,7 +286,7 @@ export function MemberMenu() {
               <input
                 type="password"
                 required
-                autoComplete="current-password"
+                autoComplete={signup ? "new-password" : "current-password"}
                 placeholder="Lozinka"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -243,7 +299,24 @@ export function MemberMenu() {
                 disabled={busy}
                 className="w-full rounded-md bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-60"
               >
-                {busy ? "Prijavljujem…" : "Prijavi se"}
+                {signup
+                  ? busy
+                    ? "Pravim profil…"
+                    : "Napravi besplatan profil"
+                  : busy
+                    ? "Prijavljujem…"
+                    : "Prijavi se"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSignup((v) => !v);
+                  setError("");
+                  setNotice("");
+                }}
+                className="w-full rounded-md border border-border px-3 py-2 text-sm font-semibold hover:bg-muted"
+              >
+                {signup ? "Već imam profil, prijavi me" : "Nemaš profil? Napravi besplatan"}
               </button>
               <div className="flex items-center justify-between text-xs text-muted-foreground">
                 <button type="button" onClick={reset} className="underline">
