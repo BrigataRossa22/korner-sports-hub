@@ -219,7 +219,6 @@ function CoachesView() {
   }, []);
 
   const activeNames = new Set(COACHES.filter((c) => c.to === null).map((c) => c.name));
-  const allMatches = COACHES.reduce((s, c) => s + c.m, 0);
   const best = totals
     .filter((t) => t.m >= 10)
     .sort((a, b) => ppg(b.w, b.d, b.m) - ppg(a.w, a.d, a.m))[0];
@@ -228,23 +227,6 @@ function CoachesView() {
 
   return (
     <>
-      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[
-          ["Selektora", totals.length],
-          ["Mandata", COACHES.length],
-          ["Utakmica", allMatches],
-          ["Najbolji bod/ut.", best ? ppg(best.w, best.d, best.m).toFixed(2) : "—"],
-        ].map(([label, value]) => (
-          <div
-            key={label as string}
-            className="rounded-xl border border-border bg-card px-3 py-4 text-center sm:px-4"
-          >
-            <p className="text-2xl font-bold tabular-nums text-primary">{value}</p>
-            <p className="mt-1 text-xs font-semibold uppercase text-muted-foreground">{label}</p>
-          </div>
-        ))}
-      </div>
-
       {most && best && (
         <div className="mb-6 grid gap-3 sm:grid-cols-2">
           <div className="rounded-xl border-2 border-border bg-card px-5 py-5">
