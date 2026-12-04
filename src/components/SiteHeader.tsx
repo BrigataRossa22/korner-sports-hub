@@ -116,17 +116,25 @@ function Dropdown({
   label,
   items,
 }: {
-  to: "/wwin-liga" | "/kup-bih" | "/statistika" | "/reprezentacija";
+  /** Bez "to" naslov nije link: samo otvara podmeni */
+  to?: "/wwin-liga" | "/kup-bih" | "/reprezentacija";
   label: string;
   items: ReadonlyArray<Item>;
 }) {
   return (
     <div className="group relative">
-      <Link to={to} activeProps={activeProps} className={`${linkClass} inline-flex items-center gap-1`}>
-        {label}
-        <ChevronDown className="size-3.5" />
-      </Link>
-      <div className="invisible absolute left-0 top-full z-50 pt-3 opacity-0 transition group-hover:visible group-hover:opacity-100">
+      {to ? (
+        <Link to={to} activeProps={activeProps} className={`${linkClass} inline-flex items-center gap-1`}>
+          {label}
+          <ChevronDown className="size-3.5" />
+        </Link>
+      ) : (
+        <button type="button" className={`${linkClass} inline-flex cursor-default items-center gap-1`}>
+          {label}
+          <ChevronDown className="size-3.5" />
+        </button>
+      )}
+      <div className="invisible absolute left-0 top-full z-50 pt-3 opacity-0 transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
         <div className="min-w-56 rounded-md border border-white/10 bg-ink py-2 shadow-lg">
           {items.map((item) => (
             <Link
@@ -333,7 +341,7 @@ export function SiteHeader() {
         <nav className="ml-6 hidden items-center gap-5 md:flex">
           <Dropdown to="/wwin-liga" label="WWiN liga" items={wwinSub} />
           <Dropdown to="/kup-bih" label="Kup BiH" items={kupSub} />
-          <Dropdown to="/statistika" label="Statistika" items={statSub} />
+          <Dropdown label="Statistika" items={statSub} />
           <Dropdown to="/reprezentacija" label="Reprezentacija" items={repSub} />
           {navPlain.map((item) => (
             <Link key={item.to} to={item.to} activeProps={activeProps} className={linkClass}>
