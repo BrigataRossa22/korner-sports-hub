@@ -299,7 +299,7 @@ export function MemberMenu() {
                 <button
                   type="submit"
                   disabled={busy}
-                  className="w-full rounded-md bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-60"
+                  className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm font-semibold text-foreground hover:bg-muted disabled:opacity-60"
                 >
                   {signup
                     ? busy
@@ -323,7 +323,7 @@ export function MemberMenu() {
                 <Link
                   to="/clanstvo"
                   onClick={() => setOpen(false)}
-                  className="block w-full rounded-md border border-border px-3 py-2 text-center text-sm font-semibold hover:bg-muted"
+                  className="block w-full rounded-md bg-primary px-3 py-2 text-center text-sm font-semibold text-primary-foreground hover:opacity-90"
                 >
                   Postani član
                 </Link>
