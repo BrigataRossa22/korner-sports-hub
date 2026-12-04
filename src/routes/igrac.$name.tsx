@@ -43,7 +43,108 @@ type Info = {
   birth_date: string | null;
   birth_place: string | null;
   nationality: string | null;
+  position: string | null;
 };
+
+// Zastave: kod države za flagcdn.com. Ključ je naziv države bez kvačica, malim slovima.
+const COUNTRY_CODES: Record<string, string> = {
+  "bosna i hercegovina": "ba",
+  bih: "ba",
+  bosna: "ba",
+  "bosnia and herzegovina": "ba",
+  srbija: "rs",
+  hrvatska: "hr",
+  "crna gora": "me",
+  slovenija: "si",
+  "sjeverna makedonija": "mk",
+  makedonija: "mk",
+  kosovo: "xk",
+  albanija: "al",
+  turska: "tr",
+  njemacka: "de",
+  austrija: "at",
+  svicarska: "ch",
+  italija: "it",
+  francuska: "fr",
+  spanija: "es",
+  portugal: "pt",
+  portugalija: "pt",
+  engleska: "gb-eng",
+  skotska: "gb-sct",
+  wales: "gb-wls",
+  vels: "gb-wls",
+  "velika britanija": "gb",
+  irska: "ie",
+  island: "is",
+  nizozemska: "nl",
+  holandija: "nl",
+  belgija: "be",
+  luksemburg: "lu",
+  danska: "dk",
+  svedska: "se",
+  norveska: "no",
+  finska: "fi",
+  poljska: "pl",
+  ceska: "cz",
+  slovacka: "sk",
+  madjarska: "hu",
+  rumunija: "ro",
+  bugarska: "bg",
+  grcka: "gr",
+  cipar: "cy",
+  malta: "mt",
+  ukrajina: "ua",
+  rusija: "ru",
+  belorusija: "by",
+  moldavija: "md",
+  litvanija: "lt",
+  latvija: "lv",
+  estonija: "ee",
+  gruzija: "ge",
+  armenija: "am",
+  azerbejdzan: "az",
+  izrael: "il",
+  brazil: "br",
+  argentina: "ar",
+  kolumbija: "co",
+  urugvaj: "uy",
+  cile: "cl",
+  meksiko: "mx",
+  sad: "us",
+  kanada: "ca",
+  nigerija: "ng",
+  gana: "gh",
+  senegal: "sn",
+  kamerun: "cm",
+  "obala slonovace": "ci",
+  maroko: "ma",
+  alzir: "dz",
+  tunis: "tn",
+  egipat: "eg",
+  japan: "jp",
+  "juzna koreja": "kr",
+  australija: "au",
+};
+
+const normName = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[đĐ]/g, "d")
+    .toLowerCase()
+    .trim();
+
+// "Bosna i Hercegovina, Srbija" -> ["ba", "rs"]
+function flagCodes(nat: string): string[] {
+  const out: string[] = [];
+  for (const part of nat.split(/[,/;&]|\s+i\s+(?=[A-ZČĆŠŽĐ])/)) {
+    const code = COUNTRY_CODES[normName(part)];
+    if (code && !out.includes(code)) out.push(code);
+  }
+  const whole = COUNTRY_CODES[normName(nat)];
+  if (whole && !out.includes(whole)) out.unshift(whole);
+  return out;
+}
 
 // Tabela player_info nije u generisanim tipovima, pa je čitamo bez njih
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -56,7 +157,7 @@ const fmtBirth = (iso: string | null) => {
   return y && m && d ? `${d}.${m}.${y}.` : iso;
 };
 
-/** Kratki opis igrača: ime i prezime, datum i mjesto rođenja, nacionalnost. Admin ga upisuje ovdje. */
+/** Kratki opis igrača: ime i prezime, datum i mjesto rođenja, nacionalnost, pozicija. Admin ga upisuje ovdje. */
 function PlayerInfo({ name }: { name: string }) {
   const m = useMembership();
   const qc = useQueryClient();
@@ -70,19 +171,18 @@ function PlayerInfo({ name }: { name: string }) {
     staleTime: 5 * 60 * 1000,
   });
   const [edit, setEdit] = useState(false);
-  const [f, setF] = useState({ full: "", date: "", place: "", nat: "" });
+  const [f, setF] = useState({ full: "", date: "", place: "", nat: "", pos: "" });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const info = q.data ?? null;
 
-  const rows: [string, string][] = (
-    [
-      ["Ime i prezime", info?.full_name ?? ""],
-      ["Datum rođenja", fmtBirth(info?.birth_date ?? null)],
-      ["Mjesto rođenja", info?.birth_place ?? ""],
-      ["Nacionalnost", info?.nationality ?? ""],
-    ] as [string, string][]
-  ).filter(([, v]) => v);
+  const rows: { k: string; v: string; flags?: string[] }[] = [
+    { k: "Ime i prezime", v: info?.full_name ?? "" },
+    { k: "Datum rođenja", v: fmtBirth(info?.birth_date ?? null) },
+    { k: "Mjesto rođenja", v: info?.birth_place ?? "" },
+    { k: "Nacionalnost", v: info?.nationality ?? "", flags: flagCodes(info?.nationality ?? "") },
+    { k: "Pozicija", v: info?.position ?? "" },
+  ].filter((r) => r.v);
 
   function startEdit() {
     setF({
@@ -90,6 +190,7 @@ function PlayerInfo({ name }: { name: string }) {
       date: info?.birth_date?.slice(0, 10) ?? "",
       place: info?.birth_place ?? "",
       nat: info?.nationality ?? "",
+      pos: info?.position ?? "",
     });
     setErr("");
     setEdit(true);
@@ -106,6 +207,7 @@ function PlayerInfo({ name }: { name: string }) {
         birth_date: f.date || null,
         birth_place: f.place.trim() || null,
         nationality: f.nat.trim() || null,
+        position: f.pos.trim() || null,
         updated_at: new Date().toISOString(),
       },
       { onConflict: "name" },
@@ -146,6 +248,22 @@ function PlayerInfo({ name }: { name: string }) {
             Nacionalnost
             <input className={input} value={f.nat} onChange={(e) => setF({ ...f, nat: e.target.value })} />
           </label>
+          <label className={label}>
+            Pozicija
+            <input
+              className={input}
+              list="pozicije"
+              value={f.pos}
+              onChange={(e) => setF({ ...f, pos: e.target.value })}
+              placeholder="npr. Napadač"
+            />
+            <datalist id="pozicije">
+              <option value="Golman" />
+              <option value="Defanzivac" />
+              <option value="Vezni igrač" />
+              <option value="Napadač" />
+            </datalist>
+          </label>
         </div>
         {err && <p className="mt-3 text-sm font-medium text-destructive">{err}</p>}
         <div className="mt-4 flex gap-2">
@@ -184,10 +302,20 @@ function PlayerInfo({ name }: { name: string }) {
   return (
     <section className="mb-6 rounded-lg border border-border bg-card px-4 py-3">
       <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
-        {rows.map(([k, v]) => (
-          <div key={k}>
-            <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{k}</dt>
-            <dd className="mt-0.5 font-semibold">{v}</dd>
+        {rows.map((r) => (
+          <div key={r.k}>
+            <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{r.k}</dt>
+            <dd className="mt-0.5 flex items-center gap-2 font-semibold">
+              {r.flags?.map((c) => (
+                <img
+                  key={c}
+                  src={`https://flagcdn.com/w40/${c}.png`}
+                  alt=""
+                  className="h-4 w-6 shrink-0 rounded-[2px] object-cover"
+                />
+              ))}
+              {r.v}
+            </dd>
           </div>
         ))}
       </dl>
