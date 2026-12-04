@@ -273,7 +273,7 @@ export function MemberMenu() {
               <form onSubmit={signup ? signUp : signIn} className="mt-3 space-y-3">
                 <p className="text-xs text-muted-foreground">
                   {signup
-                    ? "Besplatan profil: nakon što ga potvrdimo, možeš komentarisati vijesti."
+                    ? "Registracija je besplatna. Kad potvrdimo tvoj profil, možeš komentarisati vijesti."
                     : "Prijavi se svojim profilom."}
                 </p>
                 <input
@@ -303,8 +303,8 @@ export function MemberMenu() {
                 >
                   {signup
                     ? busy
-                      ? "Pravim profil…"
-                      : "Napravi besplatan profil"
+                      ? "Registrujem…"
+                      : "Registruj se"
                     : busy
                       ? "Prijavljujem…"
                       : "Prijavi se"}
@@ -318,7 +318,7 @@ export function MemberMenu() {
                   }}
                   className="w-full rounded-md border border-border px-3 py-2 text-sm font-semibold hover:bg-muted"
                 >
-                  {signup ? "Već imam profil, prijavi me" : "Nemaš profil? Napravi besplatan"}
+                  {signup ? "Prijava" : "Registracija"}
                 </button>
                 <Link
                   to="/clanstvo"
