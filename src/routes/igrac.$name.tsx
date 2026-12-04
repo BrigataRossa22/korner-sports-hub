@@ -2,6 +2,7 @@ import { Fragment, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown } from "lucide-react";
+import { PlayerAvatar } from "@/components/PlayerAvatar";
 import { LoadError } from "@/components/RouteFallbacks";
 import { TableSkeleton } from "@/components/TableSkeleton";
 import { displayClub, normClub, sameClub } from "@/lib/club-match";
@@ -84,6 +85,7 @@ function Igrac() {
       <div className="rule-top mb-5 mt-3 pt-3">
         <p className="kicker">Igrač · ligaški golovi</p>
         <div className="mt-1 flex flex-wrap items-center gap-3">
+          <PlayerAvatar name={name} className="size-16 sm:size-20" />
           <h1 className="font-display text-3xl uppercase sm:text-4xl">{name}</h1>
           {crests.map((c) => (
             <img key={c.src} src={c.src} alt={c.name} title={c.name} className="size-8 shrink-0 object-contain" />
