@@ -39,7 +39,6 @@ function mergeTeams(teams: Iterable<string>): string {
 
 type Info = {
   name: string;
-  full_name: string | null;
   birth_date: string | null;
   birth_place: string | null;
   nationality: string | null;
@@ -157,7 +156,7 @@ const fmtBirth = (iso: string | null) => {
   return y && m && d ? `${d}.${m}.${y}.` : iso;
 };
 
-/** Kratki opis igrača: ime i prezime, datum i mjesto rođenja, nacionalnost, pozicija. Admin ga upisuje ovdje. */
+/** Kratki opis igrača: datum i mjesto rođenja, nacionalnost, pozicija. Admin ga upisuje ovdje. */
 function PlayerInfo({ name }: { name: string }) {
   const m = useMembership();
   const qc = useQueryClient();
@@ -171,13 +170,12 @@ function PlayerInfo({ name }: { name: string }) {
     staleTime: 5 * 60 * 1000,
   });
   const [edit, setEdit] = useState(false);
-  const [f, setF] = useState({ full: "", date: "", place: "", nat: "", pos: "" });
+  const [f, setF] = useState({ date: "", place: "", nat: "", pos: "" });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const info = q.data ?? null;
 
   const rows: { k: string; v: string; flags?: string[] }[] = [
-    { k: "Ime i prezime", v: info?.full_name ?? "" },
     { k: "Datum rođenja", v: fmtBirth(info?.birth_date ?? null) },
     { k: "Mjesto rođenja", v: info?.birth_place ?? "" },
     { k: "Nacionalnost", v: info?.nationality ?? "", flags: flagCodes(info?.nationality ?? "") },
@@ -186,7 +184,6 @@ function PlayerInfo({ name }: { name: string }) {
 
   function startEdit() {
     setF({
-      full: info?.full_name ?? name,
       date: info?.birth_date?.slice(0, 10) ?? "",
       place: info?.birth_place ?? "",
       nat: info?.nationality ?? "",
@@ -203,7 +200,6 @@ function PlayerInfo({ name }: { name: string }) {
     const { error } = await infoTable().upsert(
       {
         name,
-        full_name: f.full.trim() || null,
         birth_date: f.date || null,
         birth_place: f.place.trim() || null,
         nationality: f.nat.trim() || null,
@@ -227,10 +223,6 @@ function PlayerInfo({ name }: { name: string }) {
     return (
       <form onSubmit={save} className="mb-6 rounded-lg border border-border bg-card p-4">
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className={label}>
-            Ime i prezime
-            <input className={input} value={f.full} onChange={(e) => setF({ ...f, full: e.target.value })} />
-          </label>
           <label className={label}>
             Datum rođenja
             <input
