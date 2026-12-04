@@ -1,13 +1,15 @@
 import { Fragment, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown } from "lucide-react";
 import { PlayerAvatar } from "@/components/PlayerAvatar";
 import { LoadError } from "@/components/RouteFallbacks";
 import { TableSkeleton } from "@/components/TableSkeleton";
 import { displayClub, normClub, sameClub } from "@/lib/club-match";
 import { getPlayerGoals, type PlayerGoal } from "@/lib/playergoals.functions";
+import { supabase } from "@/integrations/supabase/client";
 import { useClubCrest } from "@/lib/use-club-crest";
+import { useMembership } from "@/lib/use-membership";
 
 export const Route = createFileRoute("/igrac/$name")({
   head: ({ params }) => ({
@@ -33,6 +35,173 @@ function mergeTeams(teams: Iterable<string>): string {
       return displayClub(best);
     })
     .join(", ");
+}
+
+type Info = {
+  name: string;
+  full_name: string | null;
+  birth_date: string | null;
+  birth_place: string | null;
+  nationality: string | null;
+};
+
+// Tabela player_info nije u generisanim tipovima, pa je čitamo bez njih
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const infoTable = () => (supabase as unknown as { from: (t: string) => any }).from("player_info");
+
+// "1995-06-13" -> "13.06.1995."
+const fmtBirth = (iso: string | null) => {
+  if (!iso) return "";
+  const [y, m, d] = iso.slice(0, 10).split("-");
+  return y && m && d ? `${d}.${m}.${y}.` : iso;
+};
+
+/** Kratki opis igrača: ime i prezime, datum i mjesto rođenja, nacionalnost. Admin ga upisuje ovdje. */
+function PlayerInfo({ name }: { name: string }) {
+  const m = useMembership();
+  const qc = useQueryClient();
+  const q = useQuery({
+    queryKey: ["player-info", name],
+    queryFn: async (): Promise<Info | null> => {
+      const { data, error } = await infoTable().select("*").eq("name", name).maybeSingle();
+      if (error) return null;
+      return (data ?? null) as Info | null;
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+  const [edit, setEdit] = useState(false);
+  const [f, setF] = useState({ full: "", date: "", place: "", nat: "" });
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const info = q.data ?? null;
+
+  const rows: [string, string][] = (
+    [
+      ["Ime i prezime", info?.full_name ?? ""],
+      ["Datum rođenja", fmtBirth(info?.birth_date ?? null)],
+      ["Mjesto rođenja", info?.birth_place ?? ""],
+      ["Nacionalnost", info?.nationality ?? ""],
+    ] as [string, string][]
+  ).filter(([, v]) => v);
+
+  function startEdit() {
+    setF({
+      full: info?.full_name ?? name,
+      date: info?.birth_date?.slice(0, 10) ?? "",
+      place: info?.birth_place ?? "",
+      nat: info?.nationality ?? "",
+    });
+    setErr("");
+    setEdit(true);
+  }
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setErr("");
+    const { error } = await infoTable().upsert(
+      {
+        name,
+        full_name: f.full.trim() || null,
+        birth_date: f.date || null,
+        birth_place: f.place.trim() || null,
+        nationality: f.nat.trim() || null,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "name" },
+    );
+    setBusy(false);
+    if (error) {
+      setErr("Spremanje nije uspjelo. Provjeri da si prijavljen kao admin i da je SQL pokrenut.");
+      return;
+    }
+    setEdit(false);
+    await qc.invalidateQueries({ queryKey: ["player-info", name] });
+  }
+
+  if (edit) {
+    const input = "mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm";
+    const label = "text-xs font-semibold uppercase text-muted-foreground";
+    return (
+      <form onSubmit={save} className="mb-6 rounded-lg border border-border bg-card p-4">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className={label}>
+            Ime i prezime
+            <input className={input} value={f.full} onChange={(e) => setF({ ...f, full: e.target.value })} />
+          </label>
+          <label className={label}>
+            Datum rođenja
+            <input
+              type="date"
+              className={input}
+              value={f.date}
+              onChange={(e) => setF({ ...f, date: e.target.value })}
+            />
+          </label>
+          <label className={label}>
+            Mjesto rođenja
+            <input className={input} value={f.place} onChange={(e) => setF({ ...f, place: e.target.value })} />
+          </label>
+          <label className={label}>
+            Nacionalnost
+            <input className={input} value={f.nat} onChange={(e) => setF({ ...f, nat: e.target.value })} />
+          </label>
+        </div>
+        {err && <p className="mt-3 text-sm font-medium text-destructive">{err}</p>}
+        <div className="mt-4 flex gap-2">
+          <button
+            type="submit"
+            disabled={busy}
+            className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-60"
+          >
+            {busy ? "Spremam…" : "Spremi"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setEdit(false)}
+            className="rounded-md border border-border px-4 py-2 text-sm font-semibold hover:bg-muted"
+          >
+            Odustani
+          </button>
+        </div>
+      </form>
+    );
+  }
+
+  if (rows.length === 0) {
+    if (!m.isAdmin) return null;
+    return (
+      <button
+        type="button"
+        onClick={startEdit}
+        className="mb-6 rounded-md border border-dashed border-border px-4 py-2 text-sm font-semibold text-muted-foreground hover:bg-muted"
+      >
+        Dodaj podatke o igraču
+      </button>
+    );
+  }
+
+  return (
+    <section className="mb-6 rounded-lg border border-border bg-card px-4 py-3">
+      <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+        {rows.map(([k, v]) => (
+          <div key={k}>
+            <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{k}</dt>
+            <dd className="mt-0.5 font-semibold">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      {m.isAdmin && (
+        <button
+          type="button"
+          onClick={startEdit}
+          className="mt-3 text-xs font-semibold text-muted-foreground underline hover:text-foreground"
+        >
+          Uredi podatke
+        </button>
+      )}
+    </section>
+  );
 }
 
 function Igrac() {
@@ -92,6 +261,8 @@ function Igrac() {
           ))}
         </div>
       </div>
+
+      <PlayerInfo name={name} />
 
       {isLoading ? (
         <div className="rounded-lg border border-border bg-card">
