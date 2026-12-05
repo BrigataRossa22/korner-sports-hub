@@ -55,7 +55,7 @@ function UEvropi() {
               }`}
             >
               {o.logo && (
-                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white p-0.5">
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white p-0.5 dark:bg-transparent dark:p-0">
                   <img src={o.logo} alt="" className="size-full object-contain" />
                 </span>
               )}
