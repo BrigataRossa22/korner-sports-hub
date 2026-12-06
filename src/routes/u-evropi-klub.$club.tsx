@@ -29,13 +29,6 @@ function parse(score: string): [number, number] | null {
   return m ? [Number(m[1]), Number(m[2])] : null;
 }
 
-// "2023-07-13" -> "13.07.2023."
-function fmtDate(d: string | null): string {
-  if (!d) return "";
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d);
-  return m ? `${m[3]}.${m[2]}.${m[1]}.` : "";
-}
-
 function KlubUEvropi() {
   const { club } = Route.useParams();
   const crestFor = useClubCrest();
@@ -146,8 +139,6 @@ function KlubUEvropi() {
                     const lastOfSeason = !next || next.season !== r.season;
                     const logo = oppCrest(r.opponent);
                     const comp = EURO_LOGO[r.competition];
-                    const homeDate = fmtDate(r.home_date);
-                    const awayDate = fmtDate(r.away_date);
                     return (
                       <tr
                         key={r.id}
@@ -192,18 +183,8 @@ function KlubUEvropi() {
                             {r.opponent}
                           </span>
                         </td>
-                        <td className="whitespace-nowrap px-3 py-2 text-center">
-                          {r.home || "—"}
-                          {homeDate && (
-                            <span className="block text-[11px] text-muted-foreground">{homeDate}</span>
-                          )}
-                        </td>
-                        <td className="whitespace-nowrap px-3 py-2 text-center">
-                          {r.away || "—"}
-                          {awayDate && (
-                            <span className="block text-[11px] text-muted-foreground">{awayDate}</span>
-                          )}
-                        </td>
+                        <td className="whitespace-nowrap px-3 py-2 text-center">{r.home || "—"}</td>
+                        <td className="whitespace-nowrap px-3 py-2 text-center">{r.away || "—"}</td>
                         <td className="whitespace-nowrap px-3 py-2 text-center font-bold">{r.agg || "—"}</td>
                       </tr>
                     );
