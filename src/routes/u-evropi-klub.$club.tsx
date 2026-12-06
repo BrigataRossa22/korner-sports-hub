@@ -22,6 +22,8 @@ const COMP_NAME: Record<EuroMatch["competition"], string> = {
   KPK: "Kup pobjednika kupova",
 };
 
+const COMP_ORDER: EuroMatch["competition"][] = ["LP", "LE", "KL", "KPK"];
+
 function parse(score: string): [number, number] | null {
   const m = /^\s*(\d+)\s*[:\-–]\s*(\d+)/.exec(score ?? "");
   return m ? [Number(m[1]), Number(m[2])] : null;
@@ -43,10 +45,16 @@ function KlubUEvropi() {
   });
 
   const name = club.trim();
-  // Najnovija sezona prva, a unutar sezone redom kako su igrana kola
+  // Najnovija sezona prva; unutar sezone Liga prvaka, pa Evropska liga, pa Konferencijska liga, a unutar
+  // takmičenja redom kako su igrana kola (QR1, QR2, ...)
   const rows = (data ?? [])
     .filter((r) => r.club.trim() === name)
-    .sort((a, b) => b.season.localeCompare(a.season) || a.sort_order - b.sort_order);
+    .sort(
+      (a, b) =>
+        b.season.localeCompare(a.season) ||
+        COMP_ORDER.indexOf(a.competition) - COMP_ORDER.indexOf(b.competition) ||
+        a.sort_order - b.sort_order,
+    );
 
   const oppCrest = useOpponentCrests(rows.map((r) => r.opponent));
   const crest = crestFor(name) || rows.find((r) => r.club_crest)?.club_crest || "";
