@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { getEuroMatches } from "@/lib/euromatches.functions";
 import { useClubCrest } from "@/lib/use-club-crest";
 
@@ -61,14 +62,19 @@ export function EuroTotals() {
             return (
               <tr key={s.club} className="border-t border-border">
                 <td className="min-w-0 px-2 py-2.5 sm:px-3 sm:py-2">
-                  <span className="flex min-w-0 items-center gap-1.5 font-semibold sm:gap-2">
+                  <Link
+                    to="/u-evropi-klub/$club"
+                    params={{ club: s.club }}
+                    title={`Sve evropske utakmice: ${s.club}`}
+                    className="flex min-w-0 items-center gap-1.5 font-semibold hover:text-primary hover:underline sm:gap-2"
+                  >
                     {crest ? (
                       <img src={crest} alt="" className="size-5 shrink-0 object-contain sm:size-6" />
                     ) : (
                       <span className="size-5 shrink-0 sm:size-6" />
                     )}
                     <span className="truncate">{s.club}</span>
-                  </span>
+                  </Link>
                 </td>
                 <td className="px-1 py-2.5 text-right font-bold sm:px-3 sm:py-2">{s.played}</td>
                 <td className="px-1 py-2.5 text-right sm:px-3 sm:py-2">{s.w}</td>
