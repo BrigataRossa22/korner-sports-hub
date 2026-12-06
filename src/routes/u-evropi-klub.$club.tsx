@@ -203,16 +203,17 @@ function KlubUEvropi() {
                             {r.season}
                           </td>
                         )}
-                        <td className="px-3 py-2" title={COMP_NAME[r.competition]}>
-                          {comp ? (
-                            <img
-                              src={comp}
-                              alt={COMP_NAME[r.competition]}
-                              className="size-6 shrink-0 object-contain dark:brightness-0 dark:invert"
-                            />
-                          ) : (
-                            COMP_NAME[r.competition]
-                          )}
+                        <td className="px-3 py-2">
+                          <span className="flex items-center gap-2 whitespace-nowrap">
+                            {comp && (
+                              <img
+                                src={comp}
+                                alt=""
+                                className="size-5 shrink-0 object-contain dark:brightness-0 dark:invert"
+                              />
+                            )}
+                            {COMP_NAME[r.competition]}
+                          </span>
                         </td>
                         <td className="whitespace-nowrap px-3 py-2">{r.round}</td>
                         <td className="px-3 py-2">
