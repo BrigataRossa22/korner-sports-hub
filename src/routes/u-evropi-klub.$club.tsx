@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { EURO_LOGO } from "@/components/EuroTables";
@@ -29,6 +30,15 @@ function parse(score: string): [number, number] | null {
   return m ? [Number(m[1]), Number(m[2])] : null;
 }
 
+// Boja ćelije rezultata (naš klub je prvi broj): pobjeda zeleno, remi žuto, poraz crveno
+function legTint(score: string): string {
+  const p = parse(score);
+  if (!p) return "";
+  if (p[0] > p[1]) return "bg-green-500/20 text-green-700 dark:text-green-400";
+  if (p[0] === p[1]) return "bg-yellow-400/25 text-yellow-700 dark:text-yellow-300";
+  return "bg-red-500/20 text-red-700 dark:text-red-400";
+}
+
 function KlubUEvropi() {
   const { club } = Route.useParams();
   const crestFor = useClubCrest();
@@ -36,11 +46,12 @@ function KlubUEvropi() {
     queryKey: ["euro-matches"],
     queryFn: () => getEuroMatches(),
   });
+  const [sel, setSel] = useState<EuroMatch["competition"] | "UK">("UK");
 
   const name = club.trim();
   // Najnovija sezona prva; unutar sezone Liga prvaka, pa Evropska liga, pa Konferencijska liga, a unutar
   // takmičenja redom kako su igrana kola (QR1, QR2, ...)
-  const rows = (data ?? [])
+  const allRows = (data ?? [])
     .filter((r) => r.club.trim() === name)
     .sort(
       (a, b) =>
@@ -49,8 +60,13 @@ function KlubUEvropi() {
         a.sort_order - b.sort_order,
     );
 
-  const oppCrest = useOpponentCrests(rows.map((r) => r.opponent));
-  const crest = crestFor(name) || rows.find((r) => r.club_crest)?.club_crest || "";
+  // Biraju se samo takmičenja u kojima je klub zaista igrao
+  const playedComps = COMP_ORDER.filter((c) => allRows.some((r) => r.competition === c));
+  const active = sel === "UK" || playedComps.includes(sel) ? sel : "UK";
+  const rows = active === "UK" ? allRows : allRows.filter((r) => r.competition === active);
+
+  const oppCrest = useOpponentCrests(allRows.map((r) => r.opponent));
+  const crest = crestFor(name) || allRows.find((r) => r.club_crest)?.club_crest || "";
 
   let played = 0;
   let w = 0;
@@ -95,11 +111,46 @@ function KlubUEvropi() {
         </div>
       </div>
 
+      {playedComps.length > 1 && (
+        <div className="mb-6 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-auto">
+          {[
+            { key: "UK" as const, label: "Sve", logo: undefined as string | undefined },
+            ...playedComps.map((c) => ({ key: c, label: COMP_NAME[c], logo: EURO_LOGO[c] })),
+          ].map((o) => {
+            const on = active === o.key;
+            return (
+              <button
+                key={o.key}
+                type="button"
+                onClick={() => setSel(o.key)}
+                aria-pressed={on}
+                className={`flex items-center justify-center gap-2 rounded-full border px-3 py-2 text-xs font-bold uppercase tracking-wide shadow-sm transition sm:px-4 sm:text-sm ${
+                  on
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border bg-card text-foreground hover:border-primary/50 hover:bg-muted"
+                }`}
+              >
+                {o.logo && (
+                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white p-0.5 dark:bg-transparent dark:p-0">
+                    <img
+                      src={o.logo}
+                      alt=""
+                      className="size-full object-contain dark:brightness-0 dark:invert"
+                    />
+                  </span>
+                )}
+                <span className="leading-tight">{o.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {isLoading ? (
         <div className="rounded-lg border border-border bg-card">
           <TableSkeleton rows={8} cols={6} />
         </div>
-      ) : rows.length === 0 ? (
+      ) : allRows.length === 0 ? (
         <p className="border-y border-border py-8 text-muted-foreground">
           Nema evropskih utakmica za ovaj klub.
         </p>
@@ -183,8 +234,16 @@ function KlubUEvropi() {
                             {r.opponent}
                           </span>
                         </td>
-                        <td className="whitespace-nowrap px-3 py-2 text-center">{r.home || "—"}</td>
-                        <td className="whitespace-nowrap px-3 py-2 text-center">{r.away || "—"}</td>
+                        <td
+                          className={`whitespace-nowrap px-3 py-2 text-center font-semibold ${legTint(r.home)}`}
+                        >
+                          {r.home || "—"}
+                        </td>
+                        <td
+                          className={`whitespace-nowrap px-3 py-2 text-center font-semibold ${legTint(r.away)}`}
+                        >
+                          {r.away || "—"}
+                        </td>
                         <td className="whitespace-nowrap px-3 py-2 text-center font-bold">{r.agg || "—"}</td>
                       </tr>
                     );
