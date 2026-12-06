@@ -72,7 +72,7 @@ function Table({ title, logo, rows: rawRows }: { title: string; logo?: string; r
   return (
     <section className="mt-10 rounded-lg border border-border bg-card">
       <h2 className="flex items-center gap-3 border-b border-border px-4 py-3 font-display text-lg font-bold uppercase">
-        {logo && <img src={logo} alt="" className="h-8 w-8 shrink-0 object-contain" />}
+        {logo && <img src={logo} alt="" className="h-8 w-8 shrink-0 object-contain dark:brightness-0 dark:invert" />}
         {title}
       </h2>
       <div className="overflow-x-auto">
