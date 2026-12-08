@@ -24,7 +24,7 @@ export function NextRoundCard() {
     <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
       <div className="h-2 bg-gradient-to-r from-[#1f5c38] via-[#2f7d4f] to-[#5fae7f]" />
       <div className="px-4 pb-1 pt-3">
-        <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#2f7d4f]">Korner</p>
+        <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#2f7d4f]">Raspored</p>
         <h3 className="font-display text-2xl font-bold uppercase leading-tight">
           {ticker.round}. kolo
         </h3>
