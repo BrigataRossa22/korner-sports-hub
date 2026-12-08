@@ -4,32 +4,11 @@ import { useState } from "react";
 import { PlayerAvatar } from "@/components/PlayerAvatar";
 import { TableSkeleton } from "@/components/TableSkeleton";
 import { getBrojke, type TopRow } from "@/lib/brojke.functions";
-import { useClubCrest } from "@/lib/use-club-crest";
 
 export const Route = createFileRoute("/brojke")({
   head: () => ({ meta: [{ title: "Brojke — Korner BiH" }] }),
   component: BrojkePage,
 });
-
-// Grbovi svih klubova za koje je igrač postigao gol (ili asistirao), redom kako je mijenjao klubove
-function ClubCrests({ clubs, crestFor }: { clubs: string[]; crestFor: (club: string) => string }) {
-  const seen = new Set<string>();
-  const items: { src: string; name: string }[] = [];
-  for (const c of clubs) {
-    const src = crestFor(c);
-    if (!src || seen.has(src)) continue;
-    seen.add(src);
-    items.push({ src, name: c });
-  }
-  if (items.length === 0) return null;
-  return (
-    <span className="flex items-center gap-1">
-      {items.map((it) => (
-        <img key={it.src} src={it.src} alt={it.name} title={it.name} className="size-5 shrink-0 object-contain" />
-      ))}
-    </span>
-  );
-}
 
 function TopTable({
   title,
@@ -44,7 +23,6 @@ function TopTable({
   linkPlayers?: boolean;
   photos?: boolean;
 }) {
-  const crestFor = useClubCrest();
   return (
     <section className="overflow-hidden rounded-xl border border-border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-4 py-3">
@@ -85,7 +63,6 @@ function TopTable({
                         ) : (
                           <span className={`font-semibold ${rank <= 3 ? "text-primary" : ""}`}>{r.name}</span>
                         )}
-                        <ClubCrests clubs={r.clubs} crestFor={crestFor} />
                       </span>
                     </span>
                   </td>
