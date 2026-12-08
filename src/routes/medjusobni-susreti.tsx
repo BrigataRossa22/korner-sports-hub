@@ -198,7 +198,7 @@ function ClubHeads({
   const head = (name: string, crest: string | null, align: "left" | "right") => (
     <div className={`flex min-w-0 items-center gap-2 ${align === "right" ? "flex-row-reverse text-right" : ""}`}>
       {crest ? <img src={crest} alt="" className="size-8 shrink-0 object-contain" /> : null}
-      <span className="truncate text-sm font-bold uppercase">{name}</span>
+      <span className="min-w-0 break-words text-sm font-bold uppercase leading-tight">{name}</span>
     </div>
   );
   return (
@@ -218,14 +218,18 @@ function TabBar<T extends string>({
   value: T;
   onChange: (k: T) => void;
 }) {
+  // Sve kartice uvijek stoje u jednom redu iste širine (bez klizanja), i na mobitelu
   return (
-    <div className="mt-6 flex gap-1 overflow-x-auto border-b border-border">
+    <div
+      className="mt-6 grid border-b border-border"
+      style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
+    >
       {tabs.map((t) => (
         <button
           key={t.key}
           type="button"
           onClick={() => onChange(t.key)}
-          className={`-mb-px shrink-0 border-b-2 px-4 py-2.5 text-sm font-bold uppercase transition-colors ${
+          className={`-mb-px border-b-2 px-0.5 py-3 text-center text-[11px] font-bold uppercase tracking-tight transition-colors sm:px-4 sm:text-sm sm:tracking-normal ${
             value === t.key
               ? "border-primary text-primary"
               : "border-transparent text-muted-foreground hover:text-foreground"
@@ -310,7 +314,7 @@ function ScorerList({ club, crest, list }: { club: string; crest: string | null;
     <div className="min-w-0">
       <div className="mb-2 flex items-center gap-2">
         {crest ? <img src={crest} alt="" className="size-6 shrink-0 object-contain" /> : null}
-        <p className="truncate text-sm font-bold uppercase">{club}</p>
+        <p className="min-w-0 break-words text-sm font-bold uppercase leading-tight">{club}</p>
       </div>
       {list.length === 0 ? (
         <p className="text-sm text-muted-foreground">Nema upisanih strijelaca.</p>
@@ -326,7 +330,7 @@ function ScorerList({ club, crest, list }: { club: string; crest: string | null;
               >
                 {i + 1}
               </span>
-              <span className="min-w-0 flex-1 truncate text-sm font-semibold">{p.name}</span>
+              <span className="min-w-0 flex-1 break-words text-sm font-semibold leading-tight">{p.name}</span>
               {p.pens > 0 ? (
                 <span className="shrink-0 text-[11px] text-muted-foreground">({p.pens} pen.)</span>
               ) : null}
@@ -561,13 +565,13 @@ function HeadToHeadPage() {
                 <div className="flex items-center justify-between gap-3 border-b border-border bg-surface px-4 py-3">
                   <div className="flex min-w-0 flex-1 items-center gap-2">
                     {crestA ? <img src={crestA} alt="" className="size-8 shrink-0 object-contain" /> : null}
-                    <span className="truncate text-sm font-bold uppercase">{a}</span>
+                    <span className="min-w-0 break-words text-sm font-bold uppercase leading-tight">{a}</span>
                   </div>
                   <span className="shrink-0 text-xs font-semibold uppercase text-muted-foreground">
                     {total} utakmica
                   </span>
                   <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
-                    <span className="truncate text-right text-sm font-bold uppercase">{b}</span>
+                    <span className="min-w-0 break-words text-right text-sm font-bold uppercase leading-tight">{b}</span>
                     {crestB ? <img src={crestB} alt="" className="size-8 shrink-0 object-contain" /> : null}
                   </div>
                 </div>
@@ -769,7 +773,7 @@ function HeadToHeadPage() {
                             >
                               <span className="w-4 text-center text-sm font-bold text-muted-foreground">{i + 1}</span>
                               <span className="min-w-0 flex-1 text-sm">
-                                <span className="block truncate font-semibold">
+                                <span className="block break-words font-semibold leading-tight">
                                   {x.m.home} {x.m.sh}:{x.m.sa} {x.m.away}
                                 </span>
                                 <span className="text-[11px] text-muted-foreground">
