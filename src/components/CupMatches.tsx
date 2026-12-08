@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { TableSkeleton } from "@/components/TableSkeleton";
 import { normClub, sameClub } from "@/lib/club-match";
 import { getCupGoals, type CupGoal } from "@/lib/cupgoals.functions";
@@ -444,6 +444,62 @@ export function RoundTable({
   );
 }
 
+/** < 1/16 finala > : listanje po krugovima takmičenja */
+function RoundNav({
+  options,
+  active,
+  onPick,
+}: {
+  options: { key: string; title: string }[];
+  active: string;
+  onPick: (key: string) => void;
+}) {
+  const idx = options.findIndex((o) => o.key === active);
+  const go = (d: number) => {
+    const next = options[idx + d];
+    if (next) onPick(next.key);
+  };
+  const btn =
+    "flex size-10 items-center justify-center rounded-md border border-border bg-card hover:bg-muted disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-card";
+  return (
+    <div className="mt-6 flex items-center justify-center gap-2">
+      <button
+        type="button"
+        onClick={() => go(-1)}
+        disabled={idx <= 0}
+        aria-label="Prethodni krug"
+        title="Prethodni krug"
+        className={btn}
+      >
+        <ChevronLeft className="size-5" />
+      </button>
+      <select
+        aria-label="Krug takmičenja"
+        value={active}
+        onChange={(e) => onPick(e.target.value)}
+        className="h-10 min-w-40 rounded-md border border-border bg-card px-3 text-center text-sm font-bold uppercase"
+      >
+        <option value="all">Svi krugovi</option>
+        {options.map((o) => (
+          <option key={o.key} value={o.key}>
+            {o.title}
+          </option>
+        ))}
+      </select>
+      <button
+        type="button"
+        onClick={() => go(1)}
+        disabled={idx < 0 || idx >= options.length - 1}
+        aria-label="Sljedeći krug"
+        title="Sljedeći krug"
+        className={btn}
+      >
+        <ChevronRight className="size-5" />
+      </button>
+    </div>
+  );
+}
+
 type Scope = "current" | "archive" | "all";
 
 export function CupMatches({ scope = "all" }: { scope?: Scope }) {
@@ -492,6 +548,20 @@ export function CupMatches({ scope = "all" }: { scope?: Scope }) {
   const extra = [...new Set(inSeason.map((m) => m.round).filter((r) => !known.has(r)))];
   const order = [...ROUNDS, ...extra.map((r) => ({ key: r, title: r }))];
 
+  // Krugovi koji u ovoj sezoni postoje; otvara se posljednji do kojeg se došlo u takmičenju
+  const available = order.filter((o) => inSeason.some((m) => m.round === o.key));
+  const [roundSel, setRoundSel] = useState<{ season: string; key: string } | null>(null);
+  const lastKey = available[available.length - 1]?.key ?? "all";
+  const activeRound =
+    roundSel && roundSel.season === season && (roundSel.key === "all" || available.some((o) => o.key === roundSel.key))
+      ? roundSel.key
+      : lastKey;
+  const shownRounds = activeRound === "all" ? available : available.filter((o) => o.key === activeRound);
+  const roundNav =
+    available.length > 1 ? (
+      <RoundNav options={available} active={activeRound} onPick={(key) => setRoundSel({ season, key })} />
+    ) : null;
+
   if (isLoading) {
     return (
       <div className="mt-10 rounded-lg border border-border bg-card">
@@ -509,10 +579,13 @@ export function CupMatches({ scope = "all" }: { scope?: Scope }) {
             Utakmice Kupa BiH za sezonu {season} još nisu unesene.
           </p>
         ) : (
-          order.map(({ key, title }) => {
-            const list = inSeason.filter((m) => m.round === key);
-            return list.length ? <RoundTable key={key} title={title} rows={list} goals={goals} /> : null;
-          })
+          <>
+            {roundNav}
+            {shownRounds.map(({ key, title }) => {
+              const list = inSeason.filter((m) => m.round === key);
+              return list.length ? <RoundTable key={key} title={title} rows={list} goals={goals} /> : null;
+            })}
+          </>
         )}
       </div>
     );
@@ -549,7 +622,8 @@ export function CupMatches({ scope = "all" }: { scope?: Scope }) {
         </div>
       </div>
 
-      {order.map(({ key, title }) => {
+      {roundNav}
+      {shownRounds.map(({ key, title }) => {
         const list = inSeason.filter((m) => m.round === key);
         return list.length ? <RoundTable key={key} title={title} rows={list} goals={goals} /> : null;
       })}
