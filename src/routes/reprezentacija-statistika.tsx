@@ -162,11 +162,55 @@ const OPTIONS: { id: Tab; title: string; text: string }[] = [
   { id: "treneri", title: "Selektori", text: "Statistika selektora reprezentacije" },
 ];
 
+type SortKey = "m" | "w" | "d" | "l" | "ppg" | "pct";
+
+// Naslov kolone na koji se klikne da se tabela poreda po toj koloni
+function SortTh({
+  label,
+  k,
+  sort,
+  onPick,
+  className,
+  title,
+}: {
+  label: string;
+  k: SortKey;
+  sort: { key: SortKey; dir: "desc" | "asc" };
+  onPick: (k: SortKey) => void;
+  className: string;
+  title: string;
+}) {
+  const active = sort.key === k;
+  return (
+    <th className={className} aria-sort={active ? (sort.dir === "desc" ? "descending" : "ascending") : "none"}>
+      <button
+        type="button"
+        onClick={() => onPick(k)}
+        title={`Poredaj: ${title}`}
+        className={`inline-flex items-center gap-0.5 font-semibold uppercase hover:text-primary ${
+          active ? "text-primary" : ""
+        }`}
+      >
+        {label}
+        <span className={`text-[9px] ${active ? "" : "opacity-30"}`}>
+          {active ? (sort.dir === "desc" ? "▼" : "▲") : "▼"}
+        </span>
+      </button>
+    </th>
+  );
+}
+
 const COACH_NAMES = [...new Set(COACHES.map((c) => c.name))];
 
 function CoachesView() {
   const photos = useBucketPhotos("treneri", COACH_NAMES);
   const [view, setView] = useState<"mandati" | "ukupno">("mandati");
+  // Sortiranje tabele "Ukupno po selektoru": klik na naslov kolone, ponovni klik mijenja smjer
+  const [sort, setSort] = useState<{ key: SortKey; dir: "desc" | "asc" }>({ key: "m", dir: "desc" });
+  const pickSort = (key: SortKey) =>
+    setSort((cur) =>
+      cur.key === key ? { key, dir: cur.dir === "desc" ? "asc" : "desc" } : { key, dir: "desc" },
+    );
 
   const totals = useMemo(() => {
     const map = new Map<string, CoachTotal>();
@@ -189,6 +233,27 @@ function CoachesView() {
     }
     return [...map.values()].sort((a, b) => b.m - a.m || b.w - a.w);
   }, []);
+
+  const sortedTotals = useMemo(() => {
+    const val = (t: CoachTotal): number => {
+      switch (sort.key) {
+        case "w":
+          return t.w;
+        case "d":
+          return t.d;
+        case "l":
+          return t.l;
+        case "ppg":
+          return ppg(t.w, t.d, t.m);
+        case "pct":
+          return t.m ? t.w / t.m : 0;
+        default:
+          return t.m;
+      }
+    };
+    const f = sort.dir === "desc" ? -1 : 1;
+    return [...totals].sort((a, b) => f * (val(a) - val(b)) || b.m - a.m || b.w - a.w);
+  }, [totals, sort]);
 
   const activeNames = new Set(COACHES.filter((c) => c.to === null).map((c) => c.name));
   const best = totals
@@ -318,17 +383,17 @@ function CoachesView() {
               <tr className="border-b border-border text-xs uppercase text-muted-foreground">
                 <th className="w-7 px-2 py-2 text-left sm:w-10 sm:px-4">#</th>
                 <th className="px-2 py-2 text-left sm:px-3">Selektor</th>
-                <th className="hidden px-3 py-2 text-left sm:table-cell">Utakmice</th>
-                <th className="px-1.5 py-2 text-right sm:hidden">Ut.</th>
-                <th className="px-1.5 py-2 text-right sm:px-3">P</th>
-                <th className="px-1.5 py-2 text-right sm:px-3">N</th>
-                <th className="px-1.5 py-2 text-right sm:px-3">I</th>
-                <th className="hidden px-3 py-2 text-right sm:table-cell">Bod/ut.</th>
-                <th className="hidden px-4 py-2 text-right sm:table-cell">% pob.</th>
+                <SortTh label="Utakmice" k="m" sort={sort} onPick={pickSort} title="broj utakmica" className="hidden px-3 py-2 text-left sm:table-cell" />
+                <SortTh label="Ut." k="m" sort={sort} onPick={pickSort} title="broj utakmica" className="px-1.5 py-2 text-right sm:hidden" />
+                <SortTh label="P" k="w" sort={sort} onPick={pickSort} title="pobjede" className="px-1.5 py-2 text-right sm:px-3" />
+                <SortTh label="N" k="d" sort={sort} onPick={pickSort} title="neriješeno" className="px-1.5 py-2 text-right sm:px-3" />
+                <SortTh label="I" k="l" sort={sort} onPick={pickSort} title="porazi" className="px-1.5 py-2 text-right sm:px-3" />
+                <SortTh label="Bod/ut." k="ppg" sort={sort} onPick={pickSort} title="bodovi po utakmici" className="hidden px-3 py-2 text-right sm:table-cell" />
+                <SortTh label="% pob." k="pct" sort={sort} onPick={pickSort} title="postotak pobjeda" className="hidden px-4 py-2 text-right sm:table-cell" />
               </tr>
             </thead>
             <tbody>
-              {totals.map((t, i) => (
+              {sortedTotals.map((t, i) => (
                 <tr
                   key={t.name}
                   className={`border-b border-border/70 last:border-0 ${activeNames.has(t.name) ? ACTIVE_ROW : ""}`}
@@ -380,6 +445,7 @@ function CoachesView() {
       </section>
       <p className="mt-3 text-xs text-muted-foreground">
         P = pobjede, N = neriješeno, I = porazi. Bod/ut. = prosječan broj bodova po utakmici.
+        {view === "ukupno" ? " Klikni na naslov kolone da poredaš tabelu." : ""}
       </p>
     </>
   );
