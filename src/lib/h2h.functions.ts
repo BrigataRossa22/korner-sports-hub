@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getEternalTable } from "@/lib/eternal.functions";
-import { normClub } from "@/lib/club-match";
+import { normClub, sameClub } from "@/lib/club-match";
+import { fetchAllCached } from "@/lib/server-fetch";
 
 export type H2HMatch = {
   date: string | null;
@@ -140,3 +141,80 @@ export const getH2HData = createServerFn({ method: "GET" }).handler(async (): Pr
 
   return { clubs, matches };
 });
+
+// ---------------------------------------------------------------------------
+// Strijelci u međusobnim utakmicama dva kluba (liga + Kup BiH)
+// ---------------------------------------------------------------------------
+
+export type H2HGoal = {
+  comp: "liga" | "kup";
+  home: string;
+  away: string;
+  /** klub koji je postigao gol */
+  team: string;
+  player: string;
+  pen: boolean;
+};
+
+type GoalRow = {
+  player?: string | null;
+  kind?: string | null;
+  side?: string | null;
+  home?: string | null;
+  away?: string | null;
+  team?: string | null;
+};
+
+const isOwnKind = (k: string | null | undefined) => {
+  const x = (k ?? "").toLowerCase();
+  return x === "o" || x === "own" || x.startsWith("auto");
+};
+
+const isPenKind = (k: string | null | undefined) => {
+  const x = (k ?? "").toLowerCase();
+  return x === "p" || x === "pen" || x.startsWith("penal");
+};
+
+async function loadGoals(url: string, key: string, table: string, select: string): Promise<GoalRow[]> {
+  for (const ord of ["id.asc", "player.asc"]) {
+    const r = await fetchAllCached(url, key, `${table}?select=${select}&order=${ord}`);
+    if (r) return r as GoalRow[];
+  }
+  return [];
+}
+
+export const getH2HScorers = createServerFn({ method: "GET" })
+  .inputValidator((input: { a: string; b: string }) => input)
+  .handler(async ({ data }): Promise<H2HGoal[]> => {
+    const url = process.env["SUPABASE_URL"];
+    const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
+    if (!url || !key || !data.a || !data.b) return [];
+
+    const [liga, kup, current] = await Promise.all([
+      loadGoals(url, key, "season_goals", "home,away,side,player,kind"),
+      loadGoals(url, key, "cup_goals", "home,away,side,player,kind"),
+      loadGoals(url, key, "match_goals", "home,away,team,player,kind"),
+    ]);
+
+    const out: H2HGoal[] = [];
+    const feed = (rows: GoalRow[], comp: "liga" | "kup") => {
+      for (const r of rows) {
+        const home = (r.home ?? "").trim();
+        const away = (r.away ?? "").trim();
+        if (!home || !away) continue;
+        const pair =
+          (sameClub(home, data.a) && sameClub(away, data.b)) ||
+          (sameClub(home, data.b) && sameClub(away, data.a));
+        if (!pair) continue;
+        const player = (r.player ?? "").trim();
+        if (!player || isOwnKind(r.kind)) continue;
+        const team = (r.team ?? "").trim() || (r.side === "H" ? home : r.side === "A" ? away : "");
+        if (!team) continue;
+        out.push({ comp, home, away, team, player, pen: isPenKind(r.kind) });
+      }
+    };
+    feed(liga, "liga");
+    feed(kup, "kup");
+    feed(current, "liga");
+    return out;
+  });
