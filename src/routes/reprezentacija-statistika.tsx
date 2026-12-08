@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { TableSkeleton } from "@/components/TableSkeleton";
 import { getNationalGoals, type NationalGoal } from "@/lib/nationalgoals.functions";
+import { useBucketPhotos, type Photos } from "@/lib/bucket-photos";
 
 export const Route = createFileRoute("/reprezentacija-statistika")({
   head: () => ({
@@ -81,72 +82,40 @@ const ACTIVE_CELL = "border-l-2 border-green-500";
 const ppg = (w: number, d: number, m: number) => (m ? (3 * w + d) / m : 0);
 const pct = (w: number, m: number) => (m ? Math.round((w / m) * 100) : 0);
 
-const PHOTO_BASE =
-  "https://wxyxcfalnqttwchxebpn.supabase.co/storage/v1/object/public/treneri";
-const PHOTO_EXTS = ["jpeg", "jpg", "png", "webp"];
-
-// "Sergej Barbarez" -> "sergej.barbarez"
-const photoName = (name: string) =>
-  name
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[đĐ]/g, "d")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, ".")
-    .replace(/^\.|\.$/g, "");
-
-function CoachAvatar({ name }: { name: string }) {
-  const [i, setI] = useState(0);
+// Avatar: dok se slike učitavaju prikazuje se mirna siva krugla; kad su sve spremne, pojave se odjednom
+function Avatar({
+  name,
+  photos,
+  className = "size-9 sm:size-11",
+}: {
+  name: string;
+  photos: Photos;
+  className?: string;
+}) {
   const initials = name
     .split(" ")
     .map((p) => p[0])
     .slice(0, 2)
     .join("");
-  if (i >= PHOTO_EXTS.length) {
+  if (!photos.ready) {
+    return <span className={`${className} shrink-0 animate-pulse rounded-full bg-muted`} />;
+  }
+  const url = photos.url(name);
+  if (!url) {
     return (
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-bold text-muted-foreground sm:size-11">
+      <span
+        className={`${className} flex shrink-0 items-center justify-center rounded-full bg-muted text-xs font-bold text-muted-foreground`}
+      >
         {initials}
       </span>
     );
   }
   return (
     <img
-      key={i}
-      src={`${PHOTO_BASE}/${photoName(name)}.${PHOTO_EXTS[i]}`}
+      src={url}
       alt={name}
-      loading="lazy"
-      onError={() => setI(i + 1)}
-      className="size-9 shrink-0 rounded-full border border-border object-cover object-top sm:size-11"
-    />
-  );
-}
-
-const PLAYER_BASE =
-  "https://wxyxcfalnqttwchxebpn.supabase.co/storage/v1/object/public/igraci";
-
-// Slika igrača: bucket "igraci", ime fajla npr. "edin.dzeko.jpg"
-function PlayerAvatar({ name }: { name: string }) {
-  const [i, setI] = useState(0);
-  const initials = name
-    .split(" ")
-    .map((p) => p[0])
-    .slice(0, 2)
-    .join("");
-  if (i >= PHOTO_EXTS.length) {
-    return (
-      <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-bold text-muted-foreground">
-        {initials}
-      </span>
-    );
-  }
-  return (
-    <img
-      key={i}
-      src={`${PLAYER_BASE}/${photoName(name)}.${PHOTO_EXTS[i]}`}
-      alt={name}
-      loading="lazy"
-      onError={() => setI(i + 1)}
-      className="size-11 shrink-0 rounded-full object-cover object-top"
+      decoding="async"
+      className={`${className} shrink-0 rounded-full border border-border object-cover object-top`}
     />
   );
 }
@@ -193,7 +162,10 @@ const OPTIONS: { id: Tab; title: string; text: string }[] = [
   { id: "treneri", title: "Selektori", text: "Statistika selektora reprezentacije" },
 ];
 
+const COACH_NAMES = [...new Set(COACHES.map((c) => c.name))];
+
 function CoachesView() {
+  const photos = useBucketPhotos("treneri", COACH_NAMES);
   const [view, setView] = useState<"mandati" | "ukupno">("mandati");
 
   const totals = useMemo(() => {
@@ -234,7 +206,7 @@ function CoachesView() {
               Najviše utakmica
             </p>
             <div className="mt-2 flex items-center gap-3">
-              <CoachAvatar name={most.name} />
+              <Avatar name={most.name} photos={photos} />
               <p className="font-display text-lg font-bold uppercase">{most.name}</p>
             </div>
             <p className="mt-2 text-4xl font-bold tabular-nums text-primary">{most.m}</p>
@@ -247,7 +219,7 @@ function CoachesView() {
               Najbolji prosjek bodova (min. 10 utakmica)
             </p>
             <div className="mt-2 flex items-center gap-3">
-              <CoachAvatar name={best.name} />
+              <Avatar name={best.name} photos={photos} />
               <p className="font-display text-lg font-bold uppercase">{best.name}</p>
             </div>
             <p className="mt-2 text-4xl font-bold tabular-nums text-primary">
@@ -305,7 +277,7 @@ function CoachesView() {
                 >
                   <td className={`px-2 py-2 sm:px-4 ${c.to === null ? ACTIVE_CELL : ""}`}>
                     <div className="flex items-center gap-2 sm:gap-3">
-                      <CoachAvatar name={c.name} />
+                      <Avatar name={c.name} photos={photos} />
                       <div className="min-w-0">
                         <span className="block font-medium leading-tight">{c.name}</span>
                         <span className="hidden text-xs text-muted-foreground sm:block">
@@ -368,7 +340,7 @@ function CoachesView() {
                   </td>
                   <td className="px-2 py-2 sm:px-3">
                     <div className="flex items-center gap-2 sm:gap-3">
-                      <CoachAvatar name={t.name} />
+                      <Avatar name={t.name} photos={photos} />
                       <div className="min-w-0">
                         <span className="block font-medium leading-tight">{t.name}</span>
                         {t.mandates > 1 && (
@@ -473,6 +445,13 @@ function StatistikaReprezentacije() {
 
   const topList = scorers.slice(0, TOP_N);
 
+  // Slike igrača za Top 10 svih vremena učitavaju se zajedno
+  const allTimeNames = useMemo(
+    () => buildScorers(goals).slice(0, TOP_N).map((x) => x.player),
+    [goals],
+  );
+  const playerPhotos = useBucketPhotos("igraci", allTimeNames);
+
   return (
     <main className="mx-auto max-w-5xl px-3 py-6 sm:px-4 sm:py-8">
       <p className="text-xs font-semibold uppercase tracking-wider text-primary">Reprezentacija</p>
@@ -551,7 +530,7 @@ function StatistikaReprezentacije() {
                     <span className="w-6 shrink-0 text-center font-bold tabular-nums text-muted-foreground">
                       {i + 1}
                     </span>
-                    {year === ALL && <PlayerAvatar name={s.player} />}
+                    {year === ALL && <Avatar name={s.player} photos={playerPhotos} className="size-11" />}
                     <span className="min-w-0 flex-1 truncate font-semibold">{s.player}</span>
                     <span className="shrink-0 text-2xl font-bold tabular-nums">{s.goals}</span>
                   </li>
