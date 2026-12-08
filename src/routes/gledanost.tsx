@@ -105,7 +105,6 @@ function GledanostPage() {
   const totalAtt = clubs.reduce((s, c) => s + c.total, 0);
   const totalGames = clubs.reduce((s, c) => s + c.games, 0);
   const leagueAvg = totalGames ? totalAtt / totalGames : 0;
-  const maxAvg = clubs.reduce((m, c) => Math.max(m, c.total / c.games), 0);
   const best = [...clubs].sort((a, b) => b.total / b.games - a.total / a.games)[0];
 
   // Mjesto u tabeli: isti broj = isto mjesto
@@ -228,14 +227,6 @@ function GledanostPage() {
                     <tr key={e.season} className="border-b border-border/70 last:border-0 even:bg-surface/50">
                       <td className="px-3 py-3">
                         <span className="font-semibold">{e.season}</span>
-                        <span className="mt-1 block h-1.5 w-full max-w-[10rem] overflow-hidden rounded-full bg-border">
-                          <span
-                            className="block h-full rounded-full bg-primary"
-                            style={{
-                              width: `${clubDetail.maxAvg ? (avg / clubDetail.maxAvg) * 100 : 0}%`,
-                            }}
-                          />
-                        </span>
                       </td>
                       <td className="px-3 py-3 text-right">{e.games}</td>
                       <td className="px-3 py-3 text-right">{fmt(e.total)}</td>
@@ -364,12 +355,6 @@ function GledanostPage() {
                                 <span className="size-5 shrink-0 sm:size-6" />
                               )}
                               <span className="truncate text-primary hover:underline">{c.name}</span>
-                            </span>
-                            <span className="mt-1 block h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-border">
-                              <span
-                                className="block h-full rounded-full bg-primary"
-                                style={{ width: `${maxAvg ? (avg / maxAvg) * 100 : 0}%` }}
-                              />
                             </span>
                           </td>
                           {isAll && <td className="px-1 py-3 text-right sm:px-3">{c.seasons.size}</td>}
