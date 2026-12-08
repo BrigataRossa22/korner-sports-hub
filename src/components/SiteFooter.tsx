@@ -5,6 +5,9 @@ import { useHydrated } from "@/lib/use-hydrated";
 
 const CONTACT_EMAIL = "kornerbih@outlook.com";
 
+// Svi linkovi u podnožju imaju isti izgled: bez podvlačenja, na hover pozelene
+const LINK = "transition-colors hover:text-primary";
+
 export function SiteFooter() {
   const hydrated = useHydrated();
   const { data } = useQuery({ ...contentOptions, enabled: hydrated });
@@ -27,25 +30,37 @@ export function SiteFooter() {
           <p className="font-display text-sm uppercase tracking-[0.15em] text-primary">Rubrike</p>
           <ul className="mt-3 space-y-2 text-sm text-ink-foreground/75">
             <li>
-              <Link to="/wwin-liga">WWiN liga</Link>
+              <Link to="/wwin-liga" className={LINK}>
+                WWiN liga
+              </Link>
             </li>
             <li>
-              <Link to="/tabela">Tabela</Link>
+              <Link to="/tabela" className={LINK}>
+                Tabela
+              </Link>
             </li>
             <li>
-              <Link to="/kup-bih">Kup BiH</Link>
+              <Link to="/kup-bih" className={LINK}>
+                Kup BiH
+              </Link>
             </li>
             <li>
-              <Link to="/reprezentacija">Reprezentacija</Link>
+              <Link to="/reprezentacija" className={LINK}>
+                Reprezentacija
+              </Link>
             </li>
             <li>
-              <Link to="/nize-lige">Niže lige</Link>
+              <Link to="/nize-lige" className={LINK}>
+                Niže lige
+              </Link>
             </li>
             <li>
-              <Link to="/o-nama">O nama</Link>
+              <Link to="/o-nama" className={LINK}>
+                O nama
+              </Link>
             </li>
             <li>
-              <Link to="/kontakt" className="font-semibold text-ink-foreground">
+              <Link to="/kontakt" className={LINK}>
                 Kontakt
               </Link>
             </li>
@@ -58,36 +73,26 @@ export function SiteFooter() {
           <ul className="mt-3 space-y-2 text-sm text-ink-foreground/75">
             {settings?.instagram && (
               <li>
-                <a
-                  href={settings.instagram}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="underline underline-offset-4"
-                >
+                <a href={settings.instagram} target="_blank" rel="noreferrer" className={LINK}>
                   Instagram
                 </a>
               </li>
             )}
             {settings?.facebook && (
               <li>
-                <a
-                  href={settings.facebook}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="underline underline-offset-4"
-                >
+                <a href={settings.facebook} target="_blank" rel="noreferrer" className={LINK}>
                   Facebook
                 </a>
               </li>
             )}
             <li>
-              <a href={`mailto:${CONTACT_EMAIL}`} className="underline underline-offset-4">
+              <a href={`mailto:${CONTACT_EMAIL}`} className={LINK}>
                 {CONTACT_EMAIL}
               </a>
             </li>
             <li>
-              <Link to="/kontakt" className="underline underline-offset-4">
-                Za saradnju nam se javite
+              <Link to="/kontakt" className={LINK}>
+                Saradnja
               </Link>
             </li>
           </ul>
@@ -97,7 +102,7 @@ export function SiteFooter() {
         <div className="py-4 text-center text-xs text-ink-foreground/50">
           © {new Date().getFullYear()} Korner BiH. Sva prava zadržana.
           <span className="mx-2">·</span>
-          <Link to="/auth" className="underline underline-offset-4 hover:text-ink-foreground">
+          <Link to="/auth" className="transition-colors hover:text-primary">
             Prijava za urednike
           </Link>
         </div>
