@@ -129,7 +129,7 @@ const normName = (s: string) =>
     .trim();
 
 function matchLabel(m: H2HMatch): string {
-  return `${m.home} – ${m.away} · ${m.date ? fmtDate(m.date) : m.season}`;
+  return `${m.home} – ${m.away} · ${m.season}`;
 }
 
 function period(from: H2HMatch, to: H2HMatch): string {
@@ -161,7 +161,7 @@ function longest(v: View[], ok: (x: View) => boolean): Cell {
 }
 
 /** Najveća pobjeda jednog kluba, rezultat iz ugla tog kluba (po razlici golova, pa po golovima, pa novija). */
-function biggestWin(v: View[], forA: boolean, club: string): Cell {
+function biggestWin(v: View[], forA: boolean): Cell {
   const wins = v.filter((x) => (forA ? x.ga > x.gb : x.gb > x.ga));
   if (wins.length === 0) return null;
   const mine = (x: View) => (forA ? x.ga : x.gb);
@@ -172,24 +172,16 @@ function biggestWin(v: View[], forA: boolean, club: string): Cell {
   for (const x of wins) {
     if (diff(x) > diff(best) || (diff(x) === diff(best) && goals(x) >= goals(best))) best = x;
   }
-  const home = sameClub(best.m.home, club);
-  return {
-    main: `${mine(best)}:${theirs(best)}`,
-    sub: `${home ? "kao domaćin" : "kao gost"} · ${best.m.date ? fmtDate(best.m.date) : best.m.season}`,
-  };
+  return { main: `${mine(best)}:${theirs(best)}`, sub: best.m.season };
 }
 
-function mostGoalsBy(v: View[], forA: boolean, club: string): Cell {
+function mostGoalsBy(v: View[], forA: boolean): Cell {
   if (v.length === 0) return null;
   const g = (x: View) => (forA ? x.ga : x.gb);
   let best = v[0] as View;
   for (const x of v) if (g(x) >= g(best)) best = x;
   if (g(best) === 0) return null;
-  const home = sameClub(best.m.home, club);
-  return {
-    main: String(g(best)),
-    sub: `${home ? "kao domaćin" : "kao gost"} · ${best.m.date ? fmtDate(best.m.date) : best.m.season}`,
-  };
+  return { main: String(g(best)), sub: best.m.season };
 }
 
 function ClubHeads({
@@ -452,8 +444,8 @@ function HeadToHeadPage() {
       mostGoals,
       topAtt,
       avgAtt,
-      bigA: biggestWin(v, true, a),
-      bigB: biggestWin(v, false, b),
+      bigA: biggestWin(v, true),
+      bigB: biggestWin(v, false),
       winsA: longest(v, (x) => x.ga > x.gb),
       winsB: longest(v, (x) => x.gb > x.ga),
       unbeatenA: longest(v, (x) => x.ga >= x.gb),
@@ -462,10 +454,8 @@ function HeadToHeadPage() {
       winlessB: longest(v, (x) => x.gb <= x.ga),
       drawsRun: longest(v, (x) => x.ga === x.gb),
       topAttList: [...withAtt].sort((x, y) => (y.m.att ?? 0) - (x.m.att ?? 0)).slice(0, 5),
-      goalsA: mostGoalsBy(v, true, a),
-      goalsB: mostGoalsBy(v, false, b),
-      cleanA: v.filter((x) => x.gb === 0).length,
-      cleanB: v.filter((x) => x.ga === 0).length,
+      goalsA: mostGoalsBy(v, true),
+      goalsB: mostGoalsBy(v, false),
     };
   }, [shown, a]);
 
@@ -698,11 +688,6 @@ function HeadToHeadPage() {
                           left={insights.goalsA}
                           right={insights.goalsB}
                         />
-                        <CompareRow
-                          label="Utakmica bez primljenog gola"
-                          left={{ main: String(insights.cleanA) }}
-                          right={{ main: String(insights.cleanB) }}
-                        />
                       </div>
                       <div className="grid grid-cols-2 gap-px border-t border-border bg-border sm:grid-cols-3">
                         <Tile
@@ -768,7 +753,6 @@ function HeadToHeadPage() {
                         <Tile
                           label="Prosječna posjeta"
                           value={insights.avgAtt ? fmtAtt(insights.avgAtt) : "—"}
-                          sub={insights.avgAtt ? "samo utakmice s upisanom posjetom" : undefined}
                         />
                       </div>
                       <h3 className="border-y border-border bg-surface px-4 py-2 text-xs font-bold uppercase">
