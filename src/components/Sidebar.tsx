@@ -16,8 +16,11 @@ export function Sidebar({ content }: { content: PublicContent }) {
   return (
     <aside className="space-y-8">
       <section>
-        <h3 className="rule-top pt-2 font-display text-lg uppercase">Najčitanije</h3>
-        <div className="mt-2">
+        {/* Isti naslov kao "Najnovije" lijevo (ista linija i visina) */}
+        <div className="flex items-end justify-between border-b-2 border-primary pb-1.5">
+          <h2 className="font-display text-xl font-bold uppercase tracking-wide">Najčitanije</h2>
+        </div>
+        <div className="mt-4">
           {read.map((article) => (
             <ArticleRow key={article.id} article={article} />
           ))}
