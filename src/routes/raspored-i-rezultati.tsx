@@ -1,7 +1,7 @@
 import { Fragment, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { TableSkeleton } from "@/components/TableSkeleton";
 import { LoadError } from "@/components/RouteFallbacks";
 import { sameClub } from "@/lib/club-match";
@@ -17,6 +17,9 @@ export const Route = createFileRoute("/raspored-i-rezultati")({
   errorComponent: LoadError,
   component: Raspored,
 });
+
+const LIGA_LOGO =
+  "https://wxyxcfalnqttwchxebpn.supabase.co/storage/v1/object/public/slike/wwin-liga-logo.png.webp";
 
 const BALL_URL =
   "https://wxyxcfalnqttwchxebpn.supabase.co/storage/v1/object/public/slike/lopta.webp";
@@ -71,7 +74,8 @@ function Raspored() {
     queryFn: () => getMatchGoals(),
   });
   const crestFor = useClubCrest();
-  const [sel, setSel] = useState("all");
+  // null = automatski aktuelno kolo; inače ono koje je korisnik izabrao ("all" = sva kola)
+  const [sel, setSel] = useState<string | null>(null);
   const [open, setOpen] = useState<Set<string>>(new Set());
   const rows = data ?? [];
   const goals = goalsData ?? [];
@@ -82,7 +86,21 @@ function Raspored() {
     groups.set(r, [...(groups.get(r) ?? []), m]);
   }
   const rounds = [...groups.keys()].sort((a, b) => a - b);
-  const shown = sel === "all" ? rounds : rounds.filter((r) => String(r) === sel);
+
+  // Aktuelno kolo: prvo kolo koje još ima utakmicu od danas nadalje; ako ih nema, posljednje kolo
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
+  const lastDate = (r: number) =>
+    Math.max(...(groups.get(r) ?? []).map((m) => new Date(m.match_date).getTime() || 0));
+  const current = rounds.find((r) => r > 0 && lastDate(r) >= todayStart.getTime()) ?? rounds[rounds.length - 1];
+  const active =
+    sel === "all" || (sel !== null && rounds.some((r) => String(r) === sel)) ? sel! : String(current ?? "");
+  const shown = active === "all" ? rounds : rounds.filter((r) => String(r) === active);
+  const idx = rounds.findIndex((r) => String(r) === active);
+  const go = (d: number) => {
+    const next = rounds[idx + d];
+    if (next !== undefined) setSel(String(next));
+  };
 
   const goalsOf = (m: LeagueMatch) =>
     m.round === null
@@ -125,20 +143,31 @@ function Raspored() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:py-12">
       <div className="rule-top mb-5 pt-3">
-        <p className="kicker">WWiN liga</p>
-        <h1 className="mt-2 font-display text-3xl uppercase sm:text-4xl">Raspored i rezultati</h1>
+        <p className="kicker">Raspored i rezultati</p>
+        <h1 className="mt-2 flex items-center gap-3 font-display text-3xl uppercase sm:text-4xl">
+          <img src={LIGA_LOGO} alt="WWIN liga" className="h-10 w-auto shrink-0 object-contain sm:h-14" />
+          Premijer liga 2026/27
+        </h1>
       </div>
 
       {rounds.length > 0 && (
-        <div className="mb-4 flex items-center gap-3">
-          <label htmlFor="kolo" className="text-sm font-semibold uppercase text-muted-foreground">
-            Kolo
-          </label>
+        <div className="mb-5 flex items-center justify-center gap-2">
+          <button
+            type="button"
+            onClick={() => go(-1)}
+            disabled={idx <= 0}
+            aria-label="Prethodno kolo"
+            title="Prethodno kolo"
+            className="flex size-10 items-center justify-center rounded-md border border-border bg-card hover:bg-muted disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-card"
+          >
+            <ChevronLeft className="size-5" />
+          </button>
           <select
             id="kolo"
-            value={sel}
+            aria-label="Kolo"
+            value={active}
             onChange={(e) => setSel(e.target.value)}
-            className="rounded-md border border-border bg-card px-3 py-2 text-sm font-semibold"
+            className="h-10 min-w-36 rounded-md border border-border bg-card px-3 text-center text-sm font-bold uppercase"
           >
             <option value="all">Sva kola</option>
             {rounds.map((r) => (
@@ -147,6 +176,16 @@ function Raspored() {
               </option>
             ))}
           </select>
+          <button
+            type="button"
+            onClick={() => go(1)}
+            disabled={idx < 0 || idx >= rounds.length - 1}
+            aria-label="Sljedeće kolo"
+            title="Sljedeće kolo"
+            className="flex size-10 items-center justify-center rounded-md border border-border bg-card hover:bg-muted disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-card"
+          >
+            <ChevronRight className="size-5" />
+          </button>
         </div>
       )}
 
