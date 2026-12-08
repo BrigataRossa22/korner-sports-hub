@@ -37,7 +37,6 @@ function Board({
                 <td className="px-4 py-2">{i + 1}</td>
                 <td className="py-2">
                   <span className="font-medium">{p.name}</span>
-                  {p.team && <span className="ml-2 text-xs text-muted-foreground">{p.team}</span>}
                 </td>
                 <td className="px-4 py-2 text-right font-semibold">{p.value}</td>
               </tr>
