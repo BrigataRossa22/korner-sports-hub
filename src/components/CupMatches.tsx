@@ -572,8 +572,7 @@ export function CupMatches({ scope = "all" }: { scope?: Scope }) {
 
   if (scope === "current") {
     return (
-      <div className="mt-10">
-        <h2 className="font-display text-2xl font-bold uppercase">Kup BiH {season}</h2>
+      <div>
         {inSeason.length === 0 ? (
           <p className="mt-4 rounded-lg border border-border bg-card px-4 py-6 text-sm text-muted-foreground">
             Utakmice Kupa BiH za sezonu {season} još nisu unesene.
