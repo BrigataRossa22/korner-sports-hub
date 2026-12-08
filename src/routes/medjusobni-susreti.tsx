@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { TableSkeleton } from "@/components/TableSkeleton";
-import { getH2HData, type H2HMatch } from "@/lib/h2h.functions";
+import { getH2HData, getH2HScorers, type H2HGoal, type H2HMatch } from "@/lib/h2h.functions";
 import { sameClub } from "@/lib/club-match";
 import { useClubCrest } from "@/lib/use-club-crest";
 
@@ -101,6 +101,180 @@ function ClubSelect({
   );
 }
 
+// ---------------------------------------------------------------------------
+// Dodatna statistika: forma, rekordi, nizovi, strijelci
+// ---------------------------------------------------------------------------
+
+type View = { m: H2HMatch; ga: number; gb: number };
+
+type Cell = { main: string; sub?: string } | null;
+
+const normName = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/gi, "d")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+
+function matchLabel(m: H2HMatch): string {
+  return `${m.home} – ${m.away} · ${m.date ? fmtDate(m.date) : m.season}`;
+}
+
+function period(from: H2HMatch, to: H2HMatch): string {
+  return from.season === to.season ? from.season : `${from.season} – ${to.season}`;
+}
+
+/** Najduži niz uzastopnih utakmica koje zadovoljavaju uslov (v je poredan od najstarije). */
+function longest(v: View[], ok: (x: View) => boolean): Cell {
+  let best = 0;
+  let bestFrom = 0;
+  let cur = 0;
+  let curFrom = 0;
+  v.forEach((x, i) => {
+    if (ok(x)) {
+      if (cur === 0) curFrom = i;
+      cur++;
+      if (cur > best) {
+        best = cur;
+        bestFrom = curFrom;
+      }
+    } else {
+      cur = 0;
+    }
+  });
+  if (best === 0) return null;
+  const first = v[bestFrom]?.m;
+  const last = v[bestFrom + best - 1]?.m;
+  return { main: String(best), sub: first && last ? period(first, last) : undefined };
+}
+
+/** Najveća pobjeda jednog kluba (po razlici golova, pa po broju golova, pa novija). */
+function biggestWin(v: View[], forA: boolean): Cell {
+  const wins = v.filter((x) => (forA ? x.ga > x.gb : x.gb > x.ga));
+  if (wins.length === 0) return null;
+  const diff = (x: View) => Math.abs(x.ga - x.gb);
+  const goals = (x: View) => x.ga + x.gb;
+  let best = wins[0] as View;
+  for (const x of wins) {
+    if (diff(x) > diff(best) || (diff(x) === diff(best) && goals(x) >= goals(best))) best = x;
+  }
+  return { main: `${best.m.sh}:${best.m.sa}`, sub: matchLabel(best.m) };
+}
+
+function mostGoalsBy(v: View[], forA: boolean): Cell {
+  if (v.length === 0) return null;
+  const g = (x: View) => (forA ? x.ga : x.gb);
+  let best = v[0] as View;
+  for (const x of v) if (g(x) >= g(best)) best = x;
+  if (g(best) === 0) return null;
+  return { main: String(g(best)), sub: `${best.m.sh}:${best.m.sa} · ${matchLabel(best.m)}` };
+}
+
+function CompareRow({ label, left, right }: { label: string; left: Cell; right: Cell }) {
+  const cell = (c: Cell, align: "left" | "right") => (
+    <div className={`min-w-0 px-3 ${align === "left" ? "text-left" : "text-right"}`}>
+      {c ? (
+        <>
+          <p className="text-2xl font-bold tabular-nums text-primary sm:text-3xl">{c.main}</p>
+          {c.sub ? (
+            <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">{c.sub}</p>
+          ) : null}
+        </>
+      ) : (
+        <p className="text-2xl font-bold text-muted-foreground">—</p>
+      )}
+    </div>
+  );
+  return (
+    <div className="border-t border-border px-1 py-4 first:border-t-0 sm:px-3">
+      <p className="mb-2 text-center text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        {label}
+      </p>
+      <div className="grid grid-cols-2 gap-2">
+        {cell(left, "left")}
+        {cell(right, "right")}
+      </div>
+    </div>
+  );
+}
+
+function Tile({ label, value, sub }: { label: string; value: string; sub?: string }) {
+  return (
+    <div className="bg-card px-4 py-4">
+      <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</p>
+      <p className="mt-1 text-xl font-bold tabular-nums">{value}</p>
+      {sub ? <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">{sub}</p> : null}
+    </div>
+  );
+}
+
+type Scorer = { name: string; goals: number; pens: number };
+
+function topScorers(goals: H2HGoal[], club: string): Scorer[] {
+  const map = new Map<string, { names: Map<string, number>; goals: number; pens: number }>();
+  for (const g of goals) {
+    if (!sameClub(g.team, club)) continue;
+    const k = normName(g.player);
+    if (!k) continue;
+    const e = map.get(k) ?? { names: new Map<string, number>(), goals: 0, pens: 0 };
+    e.goals += 1;
+    if (g.pen) e.pens += 1;
+    e.names.set(g.player, (e.names.get(g.player) ?? 0) + 1);
+    map.set(k, e);
+  }
+  const out: Scorer[] = [];
+  for (const e of map.values()) {
+    let best = "";
+    let bestN = -1;
+    for (const [n, c] of e.names) {
+      if (c > bestN || (c === bestN && n.length > best.length)) {
+        best = n;
+        bestN = c;
+      }
+    }
+    out.push({ name: best, goals: e.goals, pens: e.pens });
+  }
+  return out.sort((x, y) => y.goals - x.goals || x.name.localeCompare(y.name, "bs")).slice(0, 5);
+}
+
+function ScorerList({ club, crest, list }: { club: string; crest: string | null; list: Scorer[] }) {
+  return (
+    <div className="min-w-0">
+      <div className="mb-2 flex items-center gap-2">
+        {crest ? <img src={crest} alt="" className="size-6 shrink-0 object-contain" /> : null}
+        <p className="truncate text-sm font-bold uppercase">{club}</p>
+      </div>
+      {list.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Nema upisanih strijelaca.</p>
+      ) : (
+        <ol>
+          {list.map((p, i) => (
+            <li
+              key={p.name}
+              className="flex items-center gap-3 border-t border-border/70 py-2 first:border-t-0"
+            >
+              <span
+                className={`w-4 text-center text-sm font-bold ${i === 0 ? "text-primary" : "text-muted-foreground"}`}
+              >
+                {i + 1}
+              </span>
+              <span className="min-w-0 flex-1 truncate text-sm font-semibold">{p.name}</span>
+              {p.pens > 0 ? (
+                <span className="shrink-0 text-[11px] text-muted-foreground">({p.pens} pen.)</span>
+              ) : null}
+              <span className="w-6 shrink-0 text-right text-base font-bold tabular-nums text-primary">
+                {p.goals}
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+}
+
 function HeadToHeadPage() {
   const { data, isLoading } = useQuery({
     queryKey: ["h2h-data-v3"],
@@ -114,6 +288,14 @@ function HeadToHeadPage() {
   const [venue, setVenue] = useState<Venue>("sve");
 
   const clubs = data?.clubs ?? [];
+
+  const pairReady = !!a && !!b && a !== b && !sameClub(a, b);
+  const { data: goalData, isLoading: goalsLoading } = useQuery({
+    queryKey: ["h2h-scorers", a, b],
+    queryFn: () => getH2HScorers({ data: { a, b } }),
+    enabled: pairReady,
+    staleTime: 60 * 60 * 1000,
+  });
 
   const all = useMemo(() => {
     if (!data || !a || !b || a === b || sameClub(a, b)) return [] as H2HMatch[];
@@ -158,6 +340,69 @@ function HeadToHeadPage() {
     }
     return { winsA, winsB, draws, goalsA, goalsB };
   }, [shown, a]);
+
+  // Forma, rekordi i nizovi (iz ugla Kluba 1), za trenutno izabrani filter
+  const insights = useMemo(() => {
+    const asc = [...shown].sort((x, y) => sortKey(x).localeCompare(sortKey(y)));
+    const v: View[] = asc.map((m) => {
+      const aHome = sameClub(m.home, a);
+      return { m, ga: aHome ? m.sh : m.sa, gb: aHome ? m.sa : m.sh };
+    });
+
+    const form = v.slice(-5).map((x) => (x.ga > x.gb ? "P" : x.ga < x.gb ? "I" : "N"));
+
+    // najčešći rezultat (iz ugla Kluba 1)
+    const freq = new Map<string, number>();
+    for (const x of v) freq.set(`${x.ga}:${x.gb}`, (freq.get(`${x.ga}:${x.gb}`) ?? 0) + 1);
+    let common: { score: string; n: number } | null = null;
+    for (const [score, n] of freq) if (!common || n > common.n) common = { score, n };
+
+    // utakmica s najviše golova
+    let mostGoals: View | null = null;
+    for (const x of v) if (!mostGoals || x.ga + x.gb >= mostGoals.ga + mostGoals.gb) mostGoals = x;
+
+    // posjete
+    const withAtt = v.filter((x) => x.m.att != null && x.m.att > 0);
+    let topAtt: View | null = null;
+    for (const x of withAtt) if (!topAtt || (x.m.att ?? 0) > (topAtt.m.att ?? 0)) topAtt = x;
+    const avgAtt = withAtt.length
+      ? Math.round(withAtt.reduce((sum, x) => sum + (x.m.att ?? 0), 0) / withAtt.length)
+      : 0;
+
+    return {
+      first: v[0]?.m ?? null,
+      last: v[v.length - 1]?.m ?? null,
+      form,
+      common,
+      mostGoals,
+      topAtt,
+      avgAtt,
+      bigA: biggestWin(v, true),
+      bigB: biggestWin(v, false),
+      winsA: longest(v, (x) => x.ga > x.gb),
+      winsB: longest(v, (x) => x.gb > x.ga),
+      unbeatenA: longest(v, (x) => x.ga >= x.gb),
+      unbeatenB: longest(v, (x) => x.gb >= x.ga),
+      drawsRun: longest(v, (x) => x.ga === x.gb),
+      goalsA: mostGoalsBy(v, true),
+      goalsB: mostGoalsBy(v, false),
+      cleanA: v.filter((x) => x.gb === 0).length,
+      cleanB: v.filter((x) => x.ga === 0).length,
+    };
+  }, [shown, a]);
+
+  // Strijelci u izabranim utakmicama (isti filter takmičenja i terena kao gore)
+  const scorers = useMemo(() => {
+    const comps: Array<"liga" | "kup"> =
+      activeFilter === "sve" ? ["liga", "kup"] : activeFilter === "liga" ? ["liga"] : activeFilter === "kup" ? ["kup"] : [];
+    const goals = (goalData ?? []).filter((g) => {
+      if (!comps.includes(g.comp)) return false;
+      if (venue === "dom") return sameClub(g.home, a);
+      if (venue === "gost") return sameClub(g.away, a);
+      return true;
+    });
+    return { a: topScorers(goals, a), b: topScorers(goals, b), count: goals.length };
+  }, [goalData, activeFilter, venue, a, b]);
 
   // Boja rezultata iz ugla Kluba 1
   const pillClass = (m: H2HMatch): string => {
@@ -304,6 +549,133 @@ function HeadToHeadPage() {
                   </p>
                 </div>
               </section>
+
+              {shown.length > 0 && (
+                <>
+                  {/* ---- Forma i brzi pregled ---- */}
+                  <section className="mt-4 overflow-hidden rounded-xl border border-border bg-card">
+                    <h2 className="border-b border-border bg-surface px-4 py-3 text-sm font-bold uppercase">
+                      Forma i pregled
+                    </h2>
+                    <div className="px-4 py-4">
+                      <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                        Posljednjih {insights.form.length} susreta ({a})
+                      </p>
+                      <div className="flex items-center gap-1.5">
+                        {insights.form.map((f, i) => (
+                          <span
+                            key={i}
+                            title={f === "P" ? "Pobjeda" : f === "I" ? "Poraz" : "Neriješeno"}
+                            className={`flex size-8 items-center justify-center rounded-md text-sm font-bold ${
+                              f === "P"
+                                ? "bg-primary text-primary-foreground"
+                                : f === "I"
+                                  ? "bg-destructive text-white"
+                                  : "bg-muted-foreground/40 text-foreground"
+                            }`}
+                          >
+                            {f}
+                          </span>
+                        ))}
+                        <span className="ml-1 text-[11px] text-muted-foreground">najnoviji desno</span>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-px border-t border-border bg-border sm:grid-cols-3">
+                      <Tile
+                        label="Prvi susret"
+                        value={insights.first ? insights.first.season : "—"}
+                        sub={insights.first ? matchLabel(insights.first) : undefined}
+                      />
+                      <Tile
+                        label="Posljednji susret"
+                        value={insights.last ? insights.last.season : "—"}
+                        sub={insights.last ? matchLabel(insights.last) : undefined}
+                      />
+                      <Tile
+                        label={`Najčešći rezultat (${a})`}
+                        value={insights.common ? insights.common.score : "—"}
+                        sub={insights.common ? `${insights.common.n}x` : undefined}
+                      />
+                      <Tile
+                        label="Najviše golova u utakmici"
+                        value={insights.mostGoals ? String(insights.mostGoals.ga + insights.mostGoals.gb) : "—"}
+                        sub={
+                          insights.mostGoals
+                            ? `${insights.mostGoals.m.sh}:${insights.mostGoals.m.sa} · ${matchLabel(insights.mostGoals.m)}`
+                            : undefined
+                        }
+                      />
+                      <Tile
+                        label="Rekordna posjeta"
+                        value={insights.topAtt ? fmtAtt(insights.topAtt.m.att) : "—"}
+                        sub={insights.topAtt ? matchLabel(insights.topAtt.m) : undefined}
+                      />
+                      <Tile
+                        label="Prosječna posjeta"
+                        value={insights.avgAtt ? fmtAtt(insights.avgAtt) : "—"}
+                        sub={insights.avgAtt ? "samo utakmice s upisanom posjetom" : undefined}
+                      />
+                    </div>
+                  </section>
+
+                  {/* ---- Rekordi i nizovi, klub naspram kluba ---- */}
+                  <section className="mt-4 overflow-hidden rounded-xl border border-border bg-card">
+                    <div className="flex items-center justify-between gap-3 border-b border-border bg-surface px-4 py-3">
+                      <h2 className="text-sm font-bold uppercase">Rekordi i nizovi</h2>
+                      <span className="truncate text-[11px] font-semibold uppercase text-muted-foreground">
+                        {a} · {b}
+                      </span>
+                    </div>
+                    <div className="px-2 sm:px-3">
+                      <CompareRow label="Najveća pobjeda" left={insights.bigA} right={insights.bigB} />
+                      <CompareRow label="Najduži niz pobjeda" left={insights.winsA} right={insights.winsB} />
+                      <CompareRow
+                        label="Najduži niz bez poraza"
+                        left={insights.unbeatenA}
+                        right={insights.unbeatenB}
+                      />
+                      <CompareRow
+                        label="Najviše postignutih golova u utakmici"
+                        left={insights.goalsA}
+                        right={insights.goalsB}
+                      />
+                      <CompareRow
+                        label="Utakmica bez primljenog gola"
+                        left={{ main: String(insights.cleanA) }}
+                        right={{ main: String(insights.cleanB) }}
+                      />
+                    </div>
+                    {insights.drawsRun && Number(insights.drawsRun.main) > 1 ? (
+                      <p className="border-t border-border px-4 py-3 text-center text-xs text-muted-foreground">
+                        Najduži niz neriješenih: <span className="font-semibold">{insights.drawsRun.main}</span>
+                        {insights.drawsRun.sub ? ` (${insights.drawsRun.sub})` : ""}
+                      </p>
+                    ) : null}
+                  </section>
+
+                  {/* ---- Najbolji strijelci u ovim utakmicama ---- */}
+                  {activeFilter !== "jug" && (
+                    <section className="mt-4 overflow-hidden rounded-xl border border-border bg-card">
+                      <h2 className="border-b border-border bg-surface px-4 py-3 text-sm font-bold uppercase">
+                        Najbolji strijelci u međusobnim susretima
+                      </h2>
+                      {goalsLoading ? (
+                        <p className="px-4 py-6 text-sm text-muted-foreground">Učitavam strijelce…</p>
+                      ) : (
+                        <>
+                          <div className="grid gap-6 px-4 py-4 sm:grid-cols-2 sm:gap-8">
+                            <ScorerList club={a} crest={crestA} list={scorers.a} />
+                            <ScorerList club={b} crest={crestB} list={scorers.b} />
+                          </div>
+                          <p className="border-t border-border px-4 py-2.5 text-[11px] text-muted-foreground">
+                            Računaju se samo utakmice za koje su strijelci upisani u bazu; autogolovi se ne broje.
+                          </p>
+                        </>
+                      )}
+                    </section>
+                  )}
+                </>
+              )}
 
               {shown.length === 0 ? (
                 <p className="mt-6 border-y border-border py-8 text-center text-muted-foreground">
