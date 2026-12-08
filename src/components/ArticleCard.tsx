@@ -161,7 +161,7 @@ export function ArticleTile({
           </span>
         )}
         <h3
-          className={`mt-1.5 line-clamp-4 font-display font-bold leading-tight text-white group-hover:underline ${titleClass}`}
+          className={`mt-1.5 line-clamp-4 font-display font-bold leading-tight text-white transition-colors group-hover:text-primary ${titleClass}`}
         >
           {article.title}
         </h3>
