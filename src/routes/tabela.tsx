@@ -5,13 +5,16 @@ import { Attendance } from "@/components/Attendance";
 import { LoadError } from "@/components/RouteFallbacks";
 import { getPublicContent } from "@/lib/content.functions";
 
+const LIGA_LOGO =
+  "https://wxyxcfalnqttwchxebpn.supabase.co/storage/v1/object/public/slike/wwin-liga-logo.png.webp";
+
 export const Route = createFileRoute("/tabela")({
   loader: () => getPublicContent(),
   head: () => ({
     meta: [
-      { title: "Tabela Premijer lige BiH — Korner BiH" },
+      { title: "Premijer liga 26/27 — Korner BiH" },
       { name: "description", content: "Poredak klubova Premijer lige BiH: bodovi, gol-razlika i forma na jednom mjestu." },
-      { property: "og:title", content: "Tabela Premijer lige BiH — Korner BiH" },
+      { property: "og:title", content: "Premijer liga 26/27 — Korner BiH" },
       { property: "og:description", content: "Poredak klubova Premijer lige BiH: bodovi, gol-razlika i forma na jednom mjestu." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -26,8 +29,13 @@ function Tabela() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:py-12">
       <div className="rule-top mb-5 pt-3">
-        <p className="kicker">Fudbal / Bosna i Hercegovina</p>
-        <h1 className="mt-2 font-display text-3xl uppercase sm:text-4xl">Tabela Premijer lige BiH</h1>
+        <h1 className="flex items-center gap-3 font-display text-3xl uppercase sm:text-4xl">
+          {/* Tamna podloga da se logo vidi i u svijetloj i u tamnoj temi */}
+          <span className="flex shrink-0 items-center justify-center rounded-lg bg-ink p-1.5">
+            <img src={LIGA_LOGO} alt="WWIN liga" className="h-9 w-auto object-contain sm:h-11" />
+          </span>
+          Premijer liga 26/27
+        </h1>
       </div>
       {standings.length ? (
         <StandingsTable standings={standings} />
