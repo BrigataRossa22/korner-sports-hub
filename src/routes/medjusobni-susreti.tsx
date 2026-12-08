@@ -15,6 +15,16 @@ type Filter = "sve" | "liga" | "kup" | "jug";
 
 type Venue = "sve" | "dom" | "gost";
 
+type Tab = "rezultati" | "strijelci" | "rekordi" | "nizovi" | "posjete";
+
+const TABS: { key: Tab; label: string }[] = [
+  { key: "rezultati", label: "Rezultati" },
+  { key: "strijelci", label: "Strijelci" },
+  { key: "rekordi", label: "Rekordi" },
+  { key: "nizovi", label: "Nizovi" },
+  { key: "posjete", label: "Posjete" },
+];
+
 const FILTER_LABEL: Record<Filter, string> = {
   sve: "Sve",
   liga: "Liga",
@@ -150,26 +160,90 @@ function longest(v: View[], ok: (x: View) => boolean): Cell {
   return { main: String(best), sub: first && last ? period(first, last) : undefined };
 }
 
-/** Najveća pobjeda jednog kluba (po razlici golova, pa po broju golova, pa novija). */
-function biggestWin(v: View[], forA: boolean): Cell {
+/** Najveća pobjeda jednog kluba, rezultat iz ugla tog kluba (po razlici golova, pa po golovima, pa novija). */
+function biggestWin(v: View[], forA: boolean, club: string): Cell {
   const wins = v.filter((x) => (forA ? x.ga > x.gb : x.gb > x.ga));
   if (wins.length === 0) return null;
-  const diff = (x: View) => Math.abs(x.ga - x.gb);
+  const mine = (x: View) => (forA ? x.ga : x.gb);
+  const theirs = (x: View) => (forA ? x.gb : x.ga);
+  const diff = (x: View) => mine(x) - theirs(x);
   const goals = (x: View) => x.ga + x.gb;
   let best = wins[0] as View;
   for (const x of wins) {
     if (diff(x) > diff(best) || (diff(x) === diff(best) && goals(x) >= goals(best))) best = x;
   }
-  return { main: `${best.m.sh}:${best.m.sa}`, sub: matchLabel(best.m) };
+  const home = sameClub(best.m.home, club);
+  return {
+    main: `${mine(best)}:${theirs(best)}`,
+    sub: `${home ? "kao domaćin" : "kao gost"} · ${best.m.date ? fmtDate(best.m.date) : best.m.season}`,
+  };
 }
 
-function mostGoalsBy(v: View[], forA: boolean): Cell {
+function mostGoalsBy(v: View[], forA: boolean, club: string): Cell {
   if (v.length === 0) return null;
   const g = (x: View) => (forA ? x.ga : x.gb);
   let best = v[0] as View;
   for (const x of v) if (g(x) >= g(best)) best = x;
   if (g(best) === 0) return null;
-  return { main: String(g(best)), sub: `${best.m.sh}:${best.m.sa} · ${matchLabel(best.m)}` };
+  const home = sameClub(best.m.home, club);
+  return {
+    main: String(g(best)),
+    sub: `${home ? "kao domaćin" : "kao gost"} · ${best.m.date ? fmtDate(best.m.date) : best.m.season}`,
+  };
+}
+
+function ClubHeads({
+  a,
+  b,
+  crestA,
+  crestB,
+}: {
+  a: string;
+  b: string;
+  crestA: string | null;
+  crestB: string | null;
+}) {
+  const head = (name: string, crest: string | null, align: "left" | "right") => (
+    <div className={`flex min-w-0 items-center gap-2 ${align === "right" ? "flex-row-reverse text-right" : ""}`}>
+      {crest ? <img src={crest} alt="" className="size-8 shrink-0 object-contain" /> : null}
+      <span className="truncate text-sm font-bold uppercase">{name}</span>
+    </div>
+  );
+  return (
+    <div className="grid grid-cols-2 gap-3 border-b border-border bg-surface px-4 py-3">
+      {head(a, crestA, "left")}
+      {head(b, crestB, "right")}
+    </div>
+  );
+}
+
+function TabBar<T extends string>({
+  tabs,
+  value,
+  onChange,
+}: {
+  tabs: { key: T; label: string }[];
+  value: T;
+  onChange: (k: T) => void;
+}) {
+  return (
+    <div className="mt-6 flex gap-1 overflow-x-auto border-b border-border">
+      {tabs.map((t) => (
+        <button
+          key={t.key}
+          type="button"
+          onClick={() => onChange(t.key)}
+          className={`-mb-px shrink-0 border-b-2 px-4 py-2.5 text-sm font-bold uppercase transition-colors ${
+            value === t.key
+              ? "border-primary text-primary"
+              : "border-transparent text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          {t.label}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 function CompareRow({ label, left, right }: { label: string; left: Cell; right: Cell }) {
@@ -286,6 +360,7 @@ function HeadToHeadPage() {
   const [b, setB] = useState("");
   const [filter, setFilter] = useState<Filter>("sve");
   const [venue, setVenue] = useState<Venue>("sve");
+  const [tab, setTab] = useState<Tab>("rezultati");
 
   const clubs = data?.clubs ?? [];
 
@@ -377,15 +452,18 @@ function HeadToHeadPage() {
       mostGoals,
       topAtt,
       avgAtt,
-      bigA: biggestWin(v, true),
-      bigB: biggestWin(v, false),
+      bigA: biggestWin(v, true, a),
+      bigB: biggestWin(v, false, b),
       winsA: longest(v, (x) => x.ga > x.gb),
       winsB: longest(v, (x) => x.gb > x.ga),
       unbeatenA: longest(v, (x) => x.ga >= x.gb),
       unbeatenB: longest(v, (x) => x.gb >= x.ga),
+      winlessA: longest(v, (x) => x.ga <= x.gb),
+      winlessB: longest(v, (x) => x.gb <= x.ga),
       drawsRun: longest(v, (x) => x.ga === x.gb),
-      goalsA: mostGoalsBy(v, true),
-      goalsB: mostGoalsBy(v, false),
+      topAttList: [...withAtt].sort((x, y) => (y.m.att ?? 0) - (x.m.att ?? 0)).slice(0, 5),
+      goalsA: mostGoalsBy(v, true, a),
+      goalsB: mostGoalsBy(v, false, b),
       cleanA: v.filter((x) => x.gb === 0).length,
       cleanB: v.filter((x) => x.ga === 0).length,
     };
@@ -548,134 +626,35 @@ function HeadToHeadPage() {
                     Ukupno {totalGoals} golova · prosjek {avg} po utakmici
                   </p>
                 </div>
+
+                {insights.form.length > 0 && (
+                  <div className="border-t border-border px-4 py-4">
+                    <p className="mb-2 text-center text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      Forma: posljednjih {insights.form.length} susreta ({a})
+                    </p>
+                    <div className="flex items-center justify-center gap-1.5">
+                      {insights.form.map((f, i) => (
+                        <span
+                          key={i}
+                          title={f === "P" ? "Pobjeda" : f === "I" ? "Poraz" : "Neriješeno"}
+                          className={`flex size-8 items-center justify-center rounded-md text-sm font-bold ${
+                            f === "P"
+                              ? "bg-primary text-primary-foreground"
+                              : f === "I"
+                                ? "bg-destructive text-white"
+                                : "bg-muted-foreground/40 text-foreground"
+                          }`}
+                        >
+                          {f}
+                        </span>
+                      ))}
+                    </div>
+                    <p className="mt-2 text-center text-[11px] text-muted-foreground">
+                      P pobjeda · N neriješeno · I poraz · najnoviji susret je desno
+                    </p>
+                  </div>
+                )}
               </section>
-
-              {shown.length > 0 && (
-                <>
-                  {/* ---- Forma i brzi pregled ---- */}
-                  <section className="mt-4 overflow-hidden rounded-xl border border-border bg-card">
-                    <h2 className="border-b border-border bg-surface px-4 py-3 text-sm font-bold uppercase">
-                      Forma i pregled
-                    </h2>
-                    <div className="px-4 py-4">
-                      <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                        Posljednjih {insights.form.length} susreta ({a})
-                      </p>
-                      <div className="flex items-center gap-1.5">
-                        {insights.form.map((f, i) => (
-                          <span
-                            key={i}
-                            title={f === "P" ? "Pobjeda" : f === "I" ? "Poraz" : "Neriješeno"}
-                            className={`flex size-8 items-center justify-center rounded-md text-sm font-bold ${
-                              f === "P"
-                                ? "bg-primary text-primary-foreground"
-                                : f === "I"
-                                  ? "bg-destructive text-white"
-                                  : "bg-muted-foreground/40 text-foreground"
-                            }`}
-                          >
-                            {f}
-                          </span>
-                        ))}
-                        <span className="ml-1 text-[11px] text-muted-foreground">najnoviji desno</span>
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-2 gap-px border-t border-border bg-border sm:grid-cols-3">
-                      <Tile
-                        label="Prvi susret"
-                        value={insights.first ? insights.first.season : "—"}
-                        sub={insights.first ? matchLabel(insights.first) : undefined}
-                      />
-                      <Tile
-                        label="Posljednji susret"
-                        value={insights.last ? insights.last.season : "—"}
-                        sub={insights.last ? matchLabel(insights.last) : undefined}
-                      />
-                      <Tile
-                        label={`Najčešći rezultat (${a})`}
-                        value={insights.common ? insights.common.score : "—"}
-                        sub={insights.common ? `${insights.common.n}x` : undefined}
-                      />
-                      <Tile
-                        label="Najviše golova u utakmici"
-                        value={insights.mostGoals ? String(insights.mostGoals.ga + insights.mostGoals.gb) : "—"}
-                        sub={
-                          insights.mostGoals
-                            ? `${insights.mostGoals.m.sh}:${insights.mostGoals.m.sa} · ${matchLabel(insights.mostGoals.m)}`
-                            : undefined
-                        }
-                      />
-                      <Tile
-                        label="Rekordna posjeta"
-                        value={insights.topAtt ? fmtAtt(insights.topAtt.m.att) : "—"}
-                        sub={insights.topAtt ? matchLabel(insights.topAtt.m) : undefined}
-                      />
-                      <Tile
-                        label="Prosječna posjeta"
-                        value={insights.avgAtt ? fmtAtt(insights.avgAtt) : "—"}
-                        sub={insights.avgAtt ? "samo utakmice s upisanom posjetom" : undefined}
-                      />
-                    </div>
-                  </section>
-
-                  {/* ---- Rekordi i nizovi, klub naspram kluba ---- */}
-                  <section className="mt-4 overflow-hidden rounded-xl border border-border bg-card">
-                    <div className="flex items-center justify-between gap-3 border-b border-border bg-surface px-4 py-3">
-                      <h2 className="text-sm font-bold uppercase">Rekordi i nizovi</h2>
-                      <span className="truncate text-[11px] font-semibold uppercase text-muted-foreground">
-                        {a} · {b}
-                      </span>
-                    </div>
-                    <div className="px-2 sm:px-3">
-                      <CompareRow label="Najveća pobjeda" left={insights.bigA} right={insights.bigB} />
-                      <CompareRow label="Najduži niz pobjeda" left={insights.winsA} right={insights.winsB} />
-                      <CompareRow
-                        label="Najduži niz bez poraza"
-                        left={insights.unbeatenA}
-                        right={insights.unbeatenB}
-                      />
-                      <CompareRow
-                        label="Najviše postignutih golova u utakmici"
-                        left={insights.goalsA}
-                        right={insights.goalsB}
-                      />
-                      <CompareRow
-                        label="Utakmica bez primljenog gola"
-                        left={{ main: String(insights.cleanA) }}
-                        right={{ main: String(insights.cleanB) }}
-                      />
-                    </div>
-                    {insights.drawsRun && Number(insights.drawsRun.main) > 1 ? (
-                      <p className="border-t border-border px-4 py-3 text-center text-xs text-muted-foreground">
-                        Najduži niz neriješenih: <span className="font-semibold">{insights.drawsRun.main}</span>
-                        {insights.drawsRun.sub ? ` (${insights.drawsRun.sub})` : ""}
-                      </p>
-                    ) : null}
-                  </section>
-
-                  {/* ---- Najbolji strijelci u ovim utakmicama ---- */}
-                  {activeFilter !== "jug" && (
-                    <section className="mt-4 overflow-hidden rounded-xl border border-border bg-card">
-                      <h2 className="border-b border-border bg-surface px-4 py-3 text-sm font-bold uppercase">
-                        Najbolji strijelci u međusobnim susretima
-                      </h2>
-                      {goalsLoading ? (
-                        <p className="px-4 py-6 text-sm text-muted-foreground">Učitavam strijelce…</p>
-                      ) : (
-                        <>
-                          <div className="grid gap-6 px-4 py-4 sm:grid-cols-2 sm:gap-8">
-                            <ScorerList club={a} crest={crestA} list={scorers.a} />
-                            <ScorerList club={b} crest={crestB} list={scorers.b} />
-                          </div>
-                          <p className="border-t border-border px-4 py-2.5 text-[11px] text-muted-foreground">
-                            Računaju se samo utakmice za koje su strijelci upisani u bazu; autogolovi se ne broje.
-                          </p>
-                        </>
-                      )}
-                    </section>
-                  )}
-                </>
-              )}
 
               {shown.length === 0 ? (
                 <p className="mt-6 border-y border-border py-8 text-center text-muted-foreground">
@@ -683,119 +662,261 @@ function HeadToHeadPage() {
                 </p>
               ) : (
                 <>
-                  {/* ---- Mobitel: grbovi, obojen rezultat (iz ugla Kluba 1) ---- */}
-                  <div className="mt-6 border-y border-border sm:hidden">
-                    <div className="grid grid-cols-[3.75rem_1fr_3.5rem] items-center gap-2 bg-surface px-3 py-2 text-xs uppercase text-muted-foreground">
-                      <span>Datum</span>
-                      <span className="text-center">Utakmica</span>
-                      <span className="text-right">Posjeta</span>
-                    </div>
+                  <TabBar tabs={TABS} value={tab} onChange={setTab} />
 
-                    {shown.map((m, i) => (
-                      <div key={i} className="border-t border-border px-3 py-3">
-                        <div className="grid grid-cols-[3.75rem_1fr_3.5rem] items-center gap-2">
-                          <span className="text-[10px] leading-tight text-muted-foreground tabular-nums">
-                            {fmtDate(m.date)}
-                          </span>
-
-                          <div className="flex items-center justify-center gap-2">
-                            <span className="flex flex-1 justify-end" title={m.home}>
-                              <MobileCrest name={m.home} crest={crestFor(m.home)} />
-                            </span>
-                            <span
-                              className={`min-w-14 rounded-md px-2 py-1 text-center text-sm font-bold tabular-nums ${pillClass(m)}`}
-                            >
-                              {m.sh}:{m.sa}
-                            </span>
-                            <span className="flex flex-1" title={m.away}>
-                              <MobileCrest name={m.away} crest={crestFor(m.away)} />
-                            </span>
+                  {tab === "strijelci" && (
+                    <section className="mt-4 overflow-hidden rounded-xl border border-border bg-card">
+                      <ClubHeads a={a} b={b} crestA={crestA} crestB={crestB} />
+                      {activeFilter === "jug" ? (
+                        <p className="px-4 py-6 text-sm text-muted-foreground">
+                          Za jugoslavenske utakmice nemamo upisane strijelce.
+                        </p>
+                      ) : goalsLoading ? (
+                        <p className="px-4 py-6 text-sm text-muted-foreground">Učitavam strijelce…</p>
+                      ) : (
+                        <>
+                          <div className="grid gap-6 px-4 py-4 sm:grid-cols-2 sm:gap-8">
+                            <ScorerList club={a} crest={null} list={scorers.a} />
+                            <ScorerList club={b} crest={null} list={scorers.b} />
                           </div>
+                          <p className="border-t border-border px-4 py-2.5 text-[11px] text-muted-foreground">
+                            Pet najboljih strijelaca svakog kluba u ovim međusobnim utakmicama. Računaju se samo
+                            utakmice za koje su strijelci upisani u bazu; autogolovi se ne broje.
+                          </p>
+                        </>
+                      )}
+                    </section>
+                  )}
 
-                          <span className="text-right text-xs tabular-nums text-muted-foreground">
-                            {fmtAtt(m.att)}
-                          </span>
+                  {tab === "rekordi" && (
+                    <section className="mt-4 overflow-hidden rounded-xl border border-border bg-card">
+                      <ClubHeads a={a} b={b} crestA={crestA} crestB={crestB} />
+                      <div className="px-2 sm:px-3">
+                        <CompareRow label="Najveća pobjeda" left={insights.bigA} right={insights.bigB} />
+                        <CompareRow
+                          label="Najviše golova u jednoj utakmici"
+                          left={insights.goalsA}
+                          right={insights.goalsB}
+                        />
+                        <CompareRow
+                          label="Utakmica bez primljenog gola"
+                          left={{ main: String(insights.cleanA) }}
+                          right={{ main: String(insights.cleanB) }}
+                        />
+                      </div>
+                      <div className="grid grid-cols-2 gap-px border-t border-border bg-border sm:grid-cols-3">
+                        <Tile
+                          label="Najviše golova u utakmici"
+                          value={insights.mostGoals ? String(insights.mostGoals.ga + insights.mostGoals.gb) : "—"}
+                          sub={
+                            insights.mostGoals
+                              ? `${insights.mostGoals.m.sh}:${insights.mostGoals.m.sa} · ${matchLabel(insights.mostGoals.m)}`
+                              : undefined
+                          }
+                        />
+                        <Tile
+                          label={`Najčešći rezultat (${a})`}
+                          value={insights.common ? insights.common.score : "—"}
+                          sub={insights.common ? `${insights.common.n}x` : undefined}
+                        />
+                        <Tile
+                          label="Prvi susret"
+                          value={insights.first ? insights.first.season : "—"}
+                          sub={insights.first ? matchLabel(insights.first) : undefined}
+                        />
+                      </div>
+                    </section>
+                  )}
+
+                  {tab === "nizovi" && (
+                    <section className="mt-4 overflow-hidden rounded-xl border border-border bg-card">
+                      <ClubHeads a={a} b={b} crestA={crestA} crestB={crestB} />
+                      <div className="px-2 sm:px-3">
+                        <CompareRow
+                          label="Najduži niz pobjeda"
+                          left={insights.winsA}
+                          right={insights.winsB}
+                        />
+                        <CompareRow
+                          label="Najduži niz bez poraza"
+                          left={insights.unbeatenA}
+                          right={insights.unbeatenB}
+                        />
+                        <CompareRow
+                          label="Najduži niz bez pobjede"
+                          left={insights.winlessA}
+                          right={insights.winlessB}
+                        />
+                      </div>
+                      <p className="border-t border-border px-4 py-3 text-center text-xs text-muted-foreground">
+                        Broj je broj uzastopnih međusobnih utakmica; ispod je period u kojem se desio.
+                        {insights.drawsRun && Number(insights.drawsRun.main) > 1
+                          ? ` Najduži niz neriješenih: ${insights.drawsRun.main}${insights.drawsRun.sub ? ` (${insights.drawsRun.sub})` : ""}.`
+                          : ""}
+                      </p>
+                    </section>
+                  )}
+
+                  {tab === "posjete" && (
+                    <section className="mt-4 overflow-hidden rounded-xl border border-border bg-card">
+                      <div className="grid grid-cols-2 gap-px bg-border">
+                        <Tile
+                          label="Rekordna posjeta"
+                          value={insights.topAtt ? fmtAtt(insights.topAtt.m.att) : "—"}
+                          sub={insights.topAtt ? matchLabel(insights.topAtt.m) : undefined}
+                        />
+                        <Tile
+                          label="Prosječna posjeta"
+                          value={insights.avgAtt ? fmtAtt(insights.avgAtt) : "—"}
+                          sub={insights.avgAtt ? "samo utakmice s upisanom posjetom" : undefined}
+                        />
+                      </div>
+                      <h3 className="border-y border-border bg-surface px-4 py-2 text-xs font-bold uppercase">
+                        Najposjećenije utakmice
+                      </h3>
+                      {insights.topAttList.length === 0 ? (
+                        <p className="px-4 py-6 text-sm text-muted-foreground">Nema upisanih posjeta.</p>
+                      ) : (
+                        <ol>
+                          {insights.topAttList.map((x, i) => (
+                            <li
+                              key={i}
+                              className="flex items-center gap-3 border-t border-border/70 px-4 py-3 first:border-t-0"
+                            >
+                              <span className="w-4 text-center text-sm font-bold text-muted-foreground">{i + 1}</span>
+                              <span className="min-w-0 flex-1 text-sm">
+                                <span className="block truncate font-semibold">
+                                  {x.m.home} {x.m.sh}:{x.m.sa} {x.m.away}
+                                </span>
+                                <span className="text-[11px] text-muted-foreground">
+                                  {x.m.date ? fmtDate(x.m.date) : x.m.season}
+                                </span>
+                              </span>
+                              <span className="text-base font-bold tabular-nums text-primary">{fmtAtt(x.m.att)}</span>
+                            </li>
+                          ))}
+                        </ol>
+                      )}
+                    </section>
+                  )}
+
+                  {tab === "rezultati" && (
+                    <>
+                      {/* ---- Mobitel: grbovi, obojen rezultat (iz ugla Kluba 1) ---- */}
+                      <div className="mt-6 border-y border-border sm:hidden">
+                        <div className="grid grid-cols-[3.75rem_1fr_3.5rem] items-center gap-2 bg-surface px-3 py-2 text-xs uppercase text-muted-foreground">
+                          <span>Datum</span>
+                          <span className="text-center">Utakmica</span>
+                          <span className="text-right">Posjeta</span>
                         </div>
 
-                        <p className="mt-1 text-center text-[10px] text-muted-foreground">
-                          {m.season}
-                          {m.comp === "kup" ? " · Kup BiH" : ""}
-                          {m.comp === "jug" ? " · Jugoslavija" : ""}
-                        </p>
+                        {shown.map((m, i) => (
+                          <div key={i} className="border-t border-border px-3 py-3">
+                            <div className="grid grid-cols-[3.75rem_1fr_3.5rem] items-center gap-2">
+                              <span className="text-[10px] leading-tight text-muted-foreground tabular-nums">
+                                {fmtDate(m.date)}
+                              </span>
+
+                              <div className="flex items-center justify-center gap-2">
+                                <span className="flex flex-1 justify-end" title={m.home}>
+                                  <MobileCrest name={m.home} crest={crestFor(m.home)} />
+                                </span>
+                                <span
+                                  className={`min-w-14 rounded-md px-2 py-1 text-center text-sm font-bold tabular-nums ${pillClass(m)}`}
+                                >
+                                  {m.sh}:{m.sa}
+                                </span>
+                                <span className="flex flex-1" title={m.away}>
+                                  <MobileCrest name={m.away} crest={crestFor(m.away)} />
+                                </span>
+                              </div>
+
+                              <span className="text-right text-xs tabular-nums text-muted-foreground">
+                                {fmtAtt(m.att)}
+                              </span>
+                            </div>
+
+                            <p className="mt-1 text-center text-[10px] text-muted-foreground">
+                              {m.season}
+                              {m.comp === "kup" ? " · Kup BiH" : ""}
+                              {m.comp === "jug" ? " · Jugoslavija" : ""}
+                            </p>
+                          </div>
+                        ))}
+
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border px-3 py-3 text-[10px] uppercase text-muted-foreground">
+                          <span className="flex items-center gap-1">
+                            <span className="size-2.5 rounded-sm bg-primary/15 ring-1 ring-primary/40" />
+                            Pobjeda {a}
+                          </span>
+                          <span className="flex items-center gap-1">
+                            <span className="size-2.5 rounded-sm bg-muted ring-1 ring-border" />
+                            Remi
+                          </span>
+                          <span className="flex items-center gap-1">
+                            <span className="size-2.5 rounded-sm bg-destructive/15 ring-1 ring-destructive/40" />
+                            Poraz {a}
+                          </span>
+                        </div>
                       </div>
-                    ))}
 
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border px-3 py-3 text-[10px] uppercase text-muted-foreground">
-                      <span className="flex items-center gap-1">
-                        <span className="size-2.5 rounded-sm bg-primary/15 ring-1 ring-primary/40" />
-                        Pobjeda {a}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <span className="size-2.5 rounded-sm bg-muted ring-1 ring-border" />
-                        Remi
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <span className="size-2.5 rounded-sm bg-destructive/15 ring-1 ring-destructive/40" />
-                        Poraz {a}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* ---- Računar: tabela kao do sada ---- */}
-                  <div className="mt-6 hidden overflow-x-auto border-y border-border sm:block">
-                    <table className="w-full min-w-[700px] border-collapse text-sm tabular-nums">
-                      <thead>
-                        <tr className="border-b border-border bg-surface text-xs uppercase text-muted-foreground">
-                          <th className="px-2 py-3 text-left">Datum</th>
-                          <th className="px-2 py-3 text-left">Sezona</th>
-                          <th className="px-2 py-3 text-right">Domaćin</th>
-                          <th className="w-16 px-2 py-3 text-center">Rez.</th>
-                          <th className="px-2 py-3 text-left">Gost</th>
-                          <th className="w-20 px-2 py-3 text-right">Posjeta</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {shown.map((m, i) => {
-                          const ch = crestFor(m.home);
-                          const ca = crestFor(m.away);
-                          return (
-                            <tr key={i} className="border-b border-border/70 last:border-0 even:bg-surface/50">
-                              <td className="whitespace-nowrap px-2 py-3">{fmtDate(m.date)}</td>
-                              <td className="whitespace-nowrap px-2 py-3 text-muted-foreground">
-                                {m.season}
-                                {m.comp === "kup" ? (
-                                  <span className="ml-2 rounded bg-surface px-1.5 py-0.5 text-[10px] font-semibold uppercase text-foreground">
-                                    Kup
-                                  </span>
-                                ) : null}
-                                {m.comp === "jug" ? (
-                                  <span className="ml-2 rounded bg-surface px-1.5 py-0.5 text-[10px] font-semibold uppercase text-foreground">
-                                    Jug.
-                                  </span>
-                                ) : null}
-                              </td>
-                              <td className="px-2 py-3 text-right font-semibold">
-                                <span className="inline-flex items-center justify-end gap-2">
-                                  {m.home}
-                                  {ch ? <img src={ch} alt="" className="size-5 object-contain" /> : null}
-                                </span>
-                              </td>
-                              <td className="px-2 py-3 text-center font-bold text-primary">
-                                {m.sh}:{m.sa}
-                              </td>
-                              <td className="px-2 py-3 text-left font-semibold">
-                                <span className="inline-flex items-center gap-2">
-                                  {ca ? <img src={ca} alt="" className="size-5 object-contain" /> : null}
-                                  {m.away}
-                                </span>
-                              </td>
-                              <td className="px-2 py-3 text-right text-muted-foreground">{fmtAtt(m.att)}</td>
+                      {/* ---- Računar: tabela ---- */}
+                      <div className="mt-6 hidden overflow-x-auto border-y border-border sm:block">
+                        <table className="w-full min-w-[700px] border-collapse text-sm tabular-nums">
+                          <thead>
+                            <tr className="border-b border-border bg-surface text-xs uppercase text-muted-foreground">
+                              <th className="px-2 py-3 text-left">Datum</th>
+                              <th className="px-2 py-3 text-left">Sezona</th>
+                              <th className="px-2 py-3 text-right">Domaćin</th>
+                              <th className="w-16 px-2 py-3 text-center">Rez.</th>
+                              <th className="px-2 py-3 text-left">Gost</th>
+                              <th className="w-20 px-2 py-3 text-right">Posjeta</th>
                             </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
+                          </thead>
+                          <tbody>
+                            {shown.map((m, i) => {
+                              const ch = crestFor(m.home);
+                              const ca = crestFor(m.away);
+                              return (
+                                <tr key={i} className="border-b border-border/70 last:border-0 even:bg-surface/50">
+                                  <td className="whitespace-nowrap px-2 py-3">{fmtDate(m.date)}</td>
+                                  <td className="whitespace-nowrap px-2 py-3 text-muted-foreground">
+                                    {m.season}
+                                    {m.comp === "kup" ? (
+                                      <span className="ml-2 rounded bg-surface px-1.5 py-0.5 text-[10px] font-semibold uppercase text-foreground">
+                                        Kup
+                                      </span>
+                                    ) : null}
+                                    {m.comp === "jug" ? (
+                                      <span className="ml-2 rounded bg-surface px-1.5 py-0.5 text-[10px] font-semibold uppercase text-foreground">
+                                        Jug.
+                                      </span>
+                                    ) : null}
+                                  </td>
+                                  <td className="px-2 py-3 text-right font-semibold">
+                                    <span className="inline-flex items-center justify-end gap-2">
+                                      {m.home}
+                                      {ch ? <img src={ch} alt="" className="size-5 object-contain" /> : null}
+                                    </span>
+                                  </td>
+                                  <td className="px-2 py-3 text-center font-bold text-primary">
+                                    {m.sh}:{m.sa}
+                                  </td>
+                                  <td className="px-2 py-3 text-left font-semibold">
+                                    <span className="inline-flex items-center gap-2">
+                                      {ca ? <img src={ca} alt="" className="size-5 object-contain" /> : null}
+                                      {m.away}
+                                    </span>
+                                  </td>
+                                  <td className="px-2 py-3 text-right text-muted-foreground">{fmtAtt(m.att)}</td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    </>
+                  )}
                 </>
               )}
             </>
