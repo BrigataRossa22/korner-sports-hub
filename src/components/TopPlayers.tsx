@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { TableSkeleton } from "@/components/TableSkeleton";
 import { getPlayerStats, type PlayerStat } from "@/lib/players.functions";
+import { useClubCrest } from "@/lib/use-club-crest";
 
 function Board({
   title,
@@ -13,6 +14,7 @@ function Board({
   rows: PlayerStat[];
   loading: boolean;
 }) {
+  const crestFor = useClubCrest();
   return (
     <div className="rounded-lg border border-border bg-card">
       <h2 className="border-b border-border px-4 py-3 font-display text-lg font-bold uppercase">
@@ -36,7 +38,17 @@ function Board({
               <tr key={p.id} className="border-t border-border">
                 <td className="px-4 py-2">{i + 1}</td>
                 <td className="py-2">
-                  <span className="font-medium">{p.name}</span>
+                  <span className="flex items-center gap-2">
+                    <span className="font-medium">{p.name}</span>
+                    {p.team && crestFor(p.team) && (
+                      <img
+                        src={crestFor(p.team)}
+                        alt={p.team}
+                        title={p.team}
+                        className="size-5 shrink-0 object-contain"
+                      />
+                    )}
+                  </span>
                 </td>
                 <td className="px-4 py-2 text-right font-semibold">{p.value}</td>
               </tr>
