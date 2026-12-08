@@ -118,7 +118,7 @@ function Klubovi() {
       {currentItems.length > 0 && (
         <section className="mb-10">
           <div className="mb-3 flex items-center justify-between gap-3">
-            <h2 className="font-display text-xl font-bold uppercase">Premijer liga BiH</h2>
+            <h2 className="font-display text-xl font-bold uppercase">Premijer liga 2026/27</h2>
             <div className="flex gap-2">
               <button
                 type="button"
