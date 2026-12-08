@@ -30,10 +30,7 @@ function Tabela() {
     <div className="mx-auto max-w-6xl px-4 py-8 sm:py-12">
       <div className="rule-top mb-5 pt-3">
         <h1 className="flex items-center gap-3 font-display text-3xl uppercase sm:text-4xl">
-          {/* Tamna podloga da se logo vidi i u svijetloj i u tamnoj temi */}
-          <span className="flex shrink-0 items-center justify-center rounded-lg bg-ink p-1.5">
-            <img src={LIGA_LOGO} alt="WWIN liga" className="h-9 w-auto object-contain sm:h-11" />
-          </span>
+          <img src={LIGA_LOGO} alt="WWIN liga" className="h-10 w-auto shrink-0 object-contain sm:h-14" />
           Premijer liga 26/27
         </h1>
       </div>
