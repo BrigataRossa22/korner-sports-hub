@@ -12,9 +12,9 @@ export const Route = createFileRoute("/tabela")({
   loader: () => getPublicContent(),
   head: () => ({
     meta: [
-      { title: "Premijer liga 26/27 — Korner BiH" },
+      { title: "Premijer liga 2026/27 — Korner BiH" },
       { name: "description", content: "Poredak klubova Premijer lige BiH: bodovi, gol-razlika i forma na jednom mjestu." },
-      { property: "og:title", content: "Premijer liga 26/27 — Korner BiH" },
+      { property: "og:title", content: "Premijer liga 2026/27 — Korner BiH" },
       { property: "og:description", content: "Poredak klubova Premijer lige BiH: bodovi, gol-razlika i forma na jednom mjestu." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
