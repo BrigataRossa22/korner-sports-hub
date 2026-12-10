@@ -18,7 +18,13 @@ const stickyHead = "sticky z-20 bg-surface sm:static sm:bg-transparent";
 const stickyCell = "sticky z-10 bg-card sm:static sm:bg-transparent";
 const stickyTone = (t: Exclude<Tone, "">) => `sticky z-10 ${TONE_BG[t]} sm:static sm:bg-transparent`;
 
-export function StandingsTable({ standings }: { standings: StandingDTO[] }) {
+export function StandingsTable({
+  standings,
+  mode = "ukupno",
+}: {
+  standings: StandingDTO[];
+  mode?: "ukupno" | "dom" | "gost";
+}) {
   const crestFor = useCrest();
   const navigate = useNavigate();
   return (
@@ -57,7 +63,8 @@ export function StandingsTable({ standings }: { standings: StandingDTO[] }) {
           {standings.map((row, index) => {
             const knownGoals = row.played === 0 || row.goalsFor !== 0 || row.goalsAgainst !== 0;
             const crest = crestFor(row.team) || row.crest;
-            const tone: Tone = toneOf(CURRENT_SEASON, index + 1);
+            // Boje (prvak, Evropa, ispadanje) samo u ukupnoj tabeli
+            const tone: Tone = mode === "ukupno" ? toneOf(CURRENT_SEASON, index + 1) : "";
             return (
               <tr
                 key={row.id}
@@ -150,7 +157,9 @@ export function StandingsTable({ standings }: { standings: StandingDTO[] }) {
           })}
         </tbody>
       </table>
-      <TableLegend season={CURRENT_SEASON} positions={standings.map((_, i) => i + 1)} current />
+      {mode === "ukupno" ? (
+        <TableLegend season={CURRENT_SEASON} positions={standings.map((_, i) => i + 1)} current />
+      ) : null}
     </div>
   );
 }
