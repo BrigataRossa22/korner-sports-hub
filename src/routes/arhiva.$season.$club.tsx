@@ -222,7 +222,8 @@ function ArhivaKlub() {
   const cupOrder = [...ROUNDS, ...extraRounds.map((r) => ({ key: r, title: r }))];
 
   const available: Tab[] = [];
-  if (mine.length > 0) available.push("liga");
+  // Liga je uvijek prva (i dok se još učitava), da se ne otvori kup pa tek onda liga
+  if (mine.length > 0 || isLoading) available.push("liga");
   if (cupRows.length > 0) available.push("kup");
   if (euroRows.length > 0) available.push("evropa");
   const active: Tab | "" = tab !== "" && available.includes(tab) ? tab : (available[0] ?? "");
