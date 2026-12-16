@@ -1,3 +1,4 @@
+import { dataHeaders, gatedPath } from "@/lib/server-fetch";
 import { createServerFn } from "@tanstack/react-start";
 
 export type AttRow = { season: string; club: string; att: number };
@@ -17,8 +18,8 @@ async function getAll(url: string, key: string, path: string): Promise<any[]> {
   const out: any[] = [];
   const size = 1000;
   for (let from = 0; from < 100000; from += size) {
-    const res = await fetch(`${url}/rest/v1/${path}&limit=${size}&offset=${from}`, {
-      headers: { apikey: key },
+    const res = await fetch(`${url}/rest/v1/${gatedPath(path)}&limit=${size}&offset=${from}`, {
+      headers: await dataHeaders(url, key),
     });
     if (!res.ok) break;
     const rows = await res.json();
