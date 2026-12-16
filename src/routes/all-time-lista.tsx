@@ -3,15 +3,17 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { LoadError } from "@/components/RouteFallbacks";
 import { TableSkeleton } from "@/components/TableSkeleton";
+import { sameClub } from "@/lib/club-match";
+import { getCurrentClubs } from "@/lib/currentclubs.functions";
 import { getEternalTable } from "@/lib/eternal.functions";
 import { useClubCrest } from "@/lib/use-club-crest";
 
 export const Route = createFileRoute("/all-time-lista")({
   head: () => ({
     meta: [
-      { title: "Vječna lista — Korner BiH" },
-      { name: "description", content: "Vječna lista klubova: utakmice, pobjede, golovi i bodovi." },
-      { property: "og:title", content: "Vječna lista — Korner BiH" },
+      { title: "Vječna tabela — Korner BiH" },
+      { name: "description", content: "Vječna tabela klubova: utakmice, pobjede, golovi i bodovi." },
+      { property: "og:title", content: "Vječna tabela — Korner BiH" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -23,6 +25,7 @@ export const Route = createFileRoute("/all-time-lista")({
 // Na mobitelu: # i grb ostaju zaglavljeni lijevo, a ime kluba klizi ispod grba
 const stickyHead = "sticky z-20 bg-card sm:static sm:bg-transparent";
 const stickyCell = "sticky z-10 bg-card sm:static sm:bg-transparent";
+const stickyActive = "sticky z-10 bg-green-50 dark:bg-green-950 sm:static sm:bg-transparent";
 
 function Vjecna() {
   const [prva, setPrva] = useState(false);
@@ -33,12 +36,15 @@ function Vjecna() {
   // Vječna lista Prve lige BiH (1995-2002) koristi grbove iz tog doba (npr. HNK Ljubuški)
   const crestFor = useClubCrest(prva ? "2000-01" : undefined);
   const rows = data ?? [];
+  // Klubovi koji su sada u Premijer ligi (samo u listi WWIN lige, ne u Prvoj ligi BiH)
+  const { data: current } = useQuery({ queryKey: ["current-clubs"], queryFn: () => getCurrentClubs() });
+  const isActive = (team: string) => !prva && (current ?? []).some((c) => sameClub(c, team));
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:py-12">
       <div className="rule-top mb-5 pt-3">
         <p className="kicker">Statistika</p>
-        <h1 className="mt-2 font-display text-3xl uppercase sm:text-4xl">Vječna lista</h1>
+        <h1 className="mt-2 font-display text-3xl uppercase sm:text-4xl">Vječna tabela</h1>
         <div className="mt-4 flex flex-wrap gap-2">
           {[
             { v: false, label: "WWIN liga" },
@@ -98,15 +104,20 @@ function Vjecna() {
               {rows.map((r, i) => {
                 const crest = crestFor(r.team);
                 const gd = r.gf - r.ga;
+                const active = isActive(r.team);
+                const cell = active ? stickyActive : stickyCell;
                 return (
-                  <tr key={r.team} className="border-t border-border">
+                  <tr
+                    key={r.team}
+                    className={`border-t border-border ${active ? "bg-green-50 dark:bg-green-950" : ""}`}
+                  >
                     <td
-                      className={`${stickyCell} left-0 w-8 min-w-8 px-1 py-2.5 text-center sm:px-3 sm:py-2 sm:text-left`}
+                      className={`${cell} left-0 w-8 min-w-8 px-1 py-2.5 text-center sm:px-3 sm:py-2 sm:text-left`}
                     >
                       {i + 1}
                     </td>
                     <td
-                      className={`${stickyCell} left-8 w-11 min-w-11 border-r border-border px-1 py-2.5 sm:w-auto sm:min-w-0 sm:border-r-0 sm:px-0 sm:py-2`}
+                      className={`${cell} left-8 w-11 min-w-11 border-r border-border px-1 py-2.5 sm:w-auto sm:min-w-0 sm:border-r-0 sm:px-0 sm:py-2`}
                     >
                       <Link
                         to="/klub/$name"
@@ -150,6 +161,12 @@ function Vjecna() {
             </tbody>
           </table>
         </div>
+      )}
+      {!prva && rows.length > 0 && (
+        <p className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
+          <span className="size-3 rounded-sm bg-green-100 ring-1 ring-green-500/40 dark:bg-green-950" />
+          Klubovi koji se trenutno takmiče u Premijer ligi
+        </p>
       )}
     </div>
   );
