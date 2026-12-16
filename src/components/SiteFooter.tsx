@@ -32,7 +32,7 @@ export function SiteFooter() {
           <ul className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 text-sm text-ink-foreground/75">
             <li>
               <Link to="/wwin-liga" className={LINK}>
-                Premijer liga
+                WWiN liga
               </Link>
             </li>
             <li>
