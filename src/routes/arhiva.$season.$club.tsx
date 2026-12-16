@@ -21,7 +21,10 @@ import { Att, Gate, isFreeSeason } from "@/components/MemberBlur";
 
 export const Route = createFileRoute("/arhiva/$season/$club")({
   head: ({ params }) => ({
-    meta: [{ title: `${params.club} ${params.season} — Korner BiH` }],
+    meta: [
+      { title: `${params.club} ${params.season.replace("-", "/")} — Korner BiH` },
+      { name: "description", content: `${params.club} u sezoni ${params.season.replace("-", "/")}: utakmice, rezultati i strijelci.` },
+    ],
   }),
   errorComponent: LoadError,
   component: ArhivaKlub,
