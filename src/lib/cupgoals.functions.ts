@@ -1,3 +1,4 @@
+import { dataHeaders } from "@/lib/server-fetch";
 import { createServerFn } from "@tanstack/react-start";
 
 export type CupGoal = {
@@ -24,8 +25,8 @@ export const getCupGoals = createServerFn({ method: "GET" }).handler(
     const size = 1000;
     for (let from = 0; from < 100000; from += size) {
       const res = await fetch(
-        `${url}/rest/v1/cup_goals?select=*&order=season.asc,round.asc,minute.asc,extra.asc,id.asc&limit=${size}&offset=${from}`,
-        { headers: { apikey: key } },
+        `${url}/rest/v1/cup_goals_pub?select=*&order=season.asc,round.asc,minute.asc,extra.asc,id.asc&limit=${size}&offset=${from}`,
+        { headers: await dataHeaders(url, key) },
       );
       if (!res.ok) break;
       const rows = (await res.json()) as CupGoal[];
@@ -35,4 +36,3 @@ export const getCupGoals = createServerFn({ method: "GET" }).handler(
     return out.sort((a, b) => a.minute - b.minute || a.extra - b.extra);
   },
 );
-
