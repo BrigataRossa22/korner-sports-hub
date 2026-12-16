@@ -7,7 +7,12 @@ import { getGledanost } from "@/lib/gledanost.functions";
 import { useClubCrest } from "@/lib/use-club-crest";
 
 export const Route = createFileRoute("/gledanost")({
-  head: () => ({ meta: [{ title: "Gledanost — Korner BiH" }] }),
+  head: () => ({ meta: [
+      { title: "Gledanost — Korner BiH" },
+      { name: "description", content: "Posjećenost utakmica Premijer lige BiH: prosjeci po klubovima i sezonama te najposjećenije utakmice." },
+      { property: "og:title", content: "Gledanost — Korner BiH" },
+      { property: "og:description", content: "Posjećenost utakmica Premijer lige BiH: prosjeci po klubovima i sezonama te najposjećenije utakmice." },
+    ] }),
   component: GledanostPage,
 });
 
