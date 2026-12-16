@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { StandingsTable } from "@/components/StandingsTable";
+import { TableSkeleton } from "@/components/TableSkeleton";
 import { TopPlayers } from "@/components/TopPlayers";
 import { Attendance } from "@/components/Attendance";
 import { LoadError } from "@/components/RouteFallbacks";
@@ -125,7 +126,9 @@ function Tabela() {
       </div>
       {standings.length ? (
         mode !== "ukupno" && isLoading ? (
-          <p className="border-y border-border py-8 text-muted-foreground">Učitavam tabelu…</p>
+          <div className="border-y border-border">
+            <TableSkeleton rows={Math.max(standings.length, 8)} cols={5} />
+          </div>
         ) : (
           <StandingsTable standings={shown} mode={mode} />
         )
