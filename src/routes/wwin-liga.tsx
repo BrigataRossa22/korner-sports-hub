@@ -7,10 +7,10 @@ export const Route = createFileRoute("/wwin-liga")({
   loader: () => getPublicContent(),
   head: () => ({
     meta: [
-      { title: "WWiN liga — Korner BiH" },
-      { name: "description", content: "Vijesti, rezultati i analize iz WWiN lige BiH." },
-      { property: "og:title", content: "WWiN liga — Korner BiH" },
-      { property: "og:description", content: "Vijesti iz WWiN lige BiH." },
+      { title: "Premijer liga — Korner BiH" },
+      { name: "description", content: "Vijesti, rezultati i analize iz Premijer lige BiH." },
+      { property: "og:title", content: "Premijer liga — Korner BiH" },
+      { property: "og:description", content: "Vijesti iz Premijer lige BiH." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -28,7 +28,7 @@ function Page() {
   return (
     <CategoryPage
       category="wwin-liga"
-      intro="Sve o WWiN ligi BiH: kola, rezultati, transferi i analize."
+      intro="Sve o Premijer ligi BiH: kola, rezultati, transferi i analize."
       content={content}
       articles={articles}
     />
