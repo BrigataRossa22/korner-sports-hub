@@ -62,7 +62,7 @@ function parseHonours(text: string | null | undefined): HonourGroup[] {
 type Comp = "liga" | "kup" | "evropa" | "prva";
 
 const COMP_LABEL: Record<Comp, string> = {
-  liga: "WWIN liga",
+  liga: "Premijer liga",
   kup: "Kup BiH",
   evropa: "Evropa",
   prva: "Prva liga BiH",
