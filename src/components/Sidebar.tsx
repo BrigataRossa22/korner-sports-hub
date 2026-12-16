@@ -34,7 +34,7 @@ export function Sidebar({ content }: { content: PublicContent }) {
           <div className="flex items-center gap-3">
             <img
               src={WWIN_LOGO}
-              alt="WWIN liga"
+              alt="Premijer liga"
               className="h-12 w-auto shrink-0 rounded-md object-contain"
             />
             <h3 className="font-display text-xl font-bold uppercase tracking-wide">Tabela</h3>
