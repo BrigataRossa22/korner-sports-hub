@@ -50,9 +50,9 @@ const navPlain = [
   { to: "/nize-lige", label: "Niže lige" },
 ] as const;
 
-// Na telefonu: iste stavke kao u izborniku na računaru (Premijer liga i Kup BiH počinju s "Vijesti")
+// Na telefonu: iste stavke kao u izborniku na računaru (WWiN liga i Kup BiH počinju s "Vijesti")
 const mobileGroups: { id: string; label: string; items: ReadonlyArray<Item> }[] = [
-  { id: "wwin", label: "Premijer liga", items: wwinSub },
+  { id: "wwin", label: "WWiN liga", items: wwinSub },
   { id: "kup", label: "Kup BiH", items: kupSub },
   { id: "stat", label: "Statistika", items: statSub },
   { id: "rep", label: "Reprezentacija", items: repSub },
@@ -339,7 +339,7 @@ export function SiteHeader() {
         </Link>
 
         <nav className="ml-6 hidden items-center gap-5 md:flex">
-          <Dropdown to="/wwin-liga" label="Premijer liga" items={wwinSub} />
+          <Dropdown to="/wwin-liga" label="WWiN liga" items={wwinSub} />
           <Dropdown to="/kup-bih" label="Kup BiH" items={kupSub} />
           <Dropdown label="Statistika" items={statSub} />
           <Dropdown to="/reprezentacija" label="Reprezentacija" items={repSub} />
