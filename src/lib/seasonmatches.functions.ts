@@ -1,3 +1,4 @@
+import { dataHeaders } from "@/lib/server-fetch";
 import { createServerFn } from "@tanstack/react-start";
 
 export type SeasonMatch = {
@@ -22,8 +23,8 @@ export const getSeasonMatches = createServerFn({ method: "GET" })
     if (!url || !key) return [];
     const season = encodeURIComponent(data.season);
     const res = await fetch(
-      `${url}/rest/v1/season_matches?season=eq.${season}&order=round.asc,match_date.asc&limit=1000`,
-      { headers: { apikey: key } },
+      `${url}/rest/v1/season_matches_pub?season=eq.${season}&order=round.asc,match_date.asc&limit=1000`,
+      { headers: await dataHeaders(url, key) },
     );
     if (!res.ok) return [];
     return (await res.json()) as SeasonMatch[];
