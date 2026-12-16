@@ -1,3 +1,4 @@
+import { dataHeaders, gatedPath } from "@/lib/server-fetch";
 import { createServerFn } from "@tanstack/react-start";
 
 export type PlayerGoal = {
@@ -51,8 +52,8 @@ async function loadAll(url: string, key: string, path: string): Promise<Row[]> {
   const out: Row[] = [];
   const size = 1000;
   for (let from = 0; from < 200000; from += size) {
-    const res = await fetch(`${url}/rest/v1/${path}&limit=${size}&offset=${from}`, {
-      headers: { apikey: key },
+    const res = await fetch(`${url}/rest/v1/${gatedPath(path)}&limit=${size}&offset=${from}`, {
+      headers: await dataHeaders(url, key),
     });
     if (!res.ok) break;
     const rows = (await res.json()) as Row[];
