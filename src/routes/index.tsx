@@ -2,6 +2,7 @@ import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArticleCard, ArticleFeedItem, ArticleTile } from "@/components/ArticleCard";
 import { Sidebar } from "@/components/Sidebar";
+import { RoundCenter } from "@/components/RoundCenter";
 import { LoadError } from "@/components/RouteFallbacks";
 import { byCategory, categoryLabels } from "@/lib/content";
 import { getPublicContent, type Category } from "@/lib/content.functions";
@@ -10,8 +11,9 @@ export const Route = createFileRoute("/")({
   loader: () => getPublicContent(),
   head: ({ loaderData }) => {
     const lead = loaderData?.articles.find((a) => a.isHeadline) ?? loaderData?.articles[0];
-    const title = lead ? `${lead.title} — Korner BiH` : "Korner BiH — Sportske vijesti iz BiH";
-    const description = lead?.lead ?? "Fudbal, košarka i ostali sportovi iz Bosne i Hercegovine.";
+    const title = "Korner BiH — Premijer liga, Kup i statistika iz BiH";
+    const description =
+      "Rezultati, tabela i raspored Premijer lige BiH, Kup BiH, međusobni susreti i arhiva statistike — plus sportske vijesti iz Bosne i Hercegovine.";
     const meta = [
       { title },
       { name: "description", content: description },
@@ -83,6 +85,9 @@ function Index() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-5 sm:py-8">
       <h1 className="sr-only">Korner BiH — sportske vijesti iz Bosne i Hercegovine</h1>
+
+      {/* Prvo ono što posjetilac traži: rezultati, raspored i tabela */}
+      <RoundCenter standings={content.standings} />
 
       {!lead ? (
         <p className="py-10 text-muted-foreground">Još nema objavljenih vijesti. Navratite uskoro.</p>
@@ -169,4 +174,4 @@ function Index() {
       )}
     </div>
   );
-}
+} 
