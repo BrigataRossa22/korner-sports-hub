@@ -6,7 +6,12 @@ import { TableSkeleton } from "@/components/TableSkeleton";
 import { getBrojke, type TopRow } from "@/lib/brojke.functions";
 
 export const Route = createFileRoute("/brojke")({
-  head: () => ({ meta: [{ title: "Brojke — Korner BiH" }] }),
+  head: () => ({ meta: [
+      { title: "Brojke — Korner BiH" },
+      { name: "description", content: "Rekordi, najbolji strijelci i statistika bosanskohercegovačkog fudbala kroz sezone." },
+      { property: "og:title", content: "Brojke — Korner BiH" },
+      { property: "og:description", content: "Rekordi, najbolji strijelci i statistika bosanskohercegovačkog fudbala kroz sezone." },
+    ] }),
   component: BrojkePage,
 });
 
