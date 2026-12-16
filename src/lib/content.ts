@@ -12,7 +12,7 @@ export const categoryLabels: Record<Category, string> = {
   fudbal: "Fudbal",
   kosarka: "Košarka",
   "ostali-sportovi": "Ostali sportovi",
-  "wwin-liga": "Premijer liga",
+  "wwin-liga": "WWiN liga",
   reprezentacija: "Reprezentacija",
   "nize-lige": "Niže lige",
   "kup-bih": "Kup BiH",
