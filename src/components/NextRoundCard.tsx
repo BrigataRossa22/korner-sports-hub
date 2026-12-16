@@ -1,15 +1,12 @@
-import { useState } from "react";
 import { displayClub } from "@/lib/club-match";
 import { useClubCrest } from "@/lib/use-club-crest";
-import { H2HDialog, dayLabel, timeLabel, useTicker } from "@/components/SiteHeader";
+import { dayLabel, timeLabel, useTicker } from "@/components/SiteHeader";
 
-/** Sljedeće kolo kao kartica (u desnoj koloni, iznad tabele): zelena traka, pa utakmice jedna ispod druge. */
+/** Sljedeće kolo kao kartica (u desnoj koloni, iznad tabele): zelena traka, pa utakmice jedna ispod druge. Samo tekst, bez klika. */
 export function NextRoundCard() {
   const ticker = useTicker();
   const crestFor = useClubCrest();
-  const [selected, setSelected] = useState<string | null>(null);
   if (!ticker) return null;
-  const sel = ticker.matches.find((m) => m.id === selected) ?? null;
 
   const Crest = ({ club }: { club: string }) => {
     const c = crestFor(club);
@@ -34,11 +31,8 @@ export function NextRoundCard() {
         {ticker.matches.map((m) => {
           const t = timeLabel(m.match_date);
           return (
-            <button
+            <div
               key={m.id}
-              type="button"
-              onClick={() => setSelected(m.id)}
-              aria-label={`${displayClub(m.home)} – ${displayClub(m.away)}`}
               className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-1.5 border-t border-border px-2.5 py-3 text-[13px]"
             >
               <span className="flex min-w-0 items-center justify-end gap-1.5 text-right font-semibold leading-tight">
@@ -55,12 +49,10 @@ export function NextRoundCard() {
                 <Crest club={m.away} />
                 <span className="min-w-0 break-words">{displayClub(m.away)}</span>
               </span>
-            </button>
+            </div>
           );
         })}
       </div>
-
-      {sel && <H2HDialog home={sel.home} away={sel.away} onClose={() => setSelected(null)} />}
     </section>
   );
 }
