@@ -7,7 +7,12 @@ import { sameClub } from "@/lib/club-match";
 import { useClubCrest } from "@/lib/use-club-crest";
 
 export const Route = createFileRoute("/medjusobni-susreti")({
-  head: () => ({ meta: [{ title: "Međusobni susreti — Korner BiH" }] }),
+  head: () => ({ meta: [
+      { title: "Međusobni susreti — Korner BiH" },
+      { name: "description", content: "Uporedi dva kluba: omjer pobjeda, svi rezultati, strijelci, rekordi i nizovi u ligi i kupu BiH." },
+      { property: "og:title", content: "Međusobni susreti — Korner BiH" },
+      { property: "og:description", content: "Uporedi dva kluba: omjer pobjeda, svi rezultati, strijelci, rekordi i nizovi u ligi i kupu BiH." },
+    ] }),
   component: HeadToHeadPage,
 });
 
@@ -124,7 +129,7 @@ type Cell = { main: string; sub?: string } | null;
 const normName = (s: string) =>
   s
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[̀-ͯ]/g, "")
     .replace(/đ/gi, "d")
     .toLowerCase()
     .replace(/\s+/g, " ")
@@ -697,11 +702,11 @@ function HeadToHeadPage() {
                     <section className="mt-4 space-y-3">
                       <h2 className="font-display text-xl font-bold">Najbolji strijelci</h2>
                       {activeFilter === "jug" ? (
-                        <p className="rounded-2xl border border-border bg-card px-4 py-6 text-sm text-muted-foreground shadow-sm">
+                        <p className="rounded-2xl border border-border bg-card shadow-sm px-4 py-6 text-sm text-muted-foreground">
                           Za jugoslavenske utakmice nemamo upisane strijelce.
                         </p>
                       ) : goalsLoading ? (
-                        <p className="rounded-2xl border border-border bg-card px-4 py-6 text-sm text-muted-foreground shadow-sm">
+                        <p className="rounded-2xl border border-border bg-card shadow-sm px-4 py-6 text-sm text-muted-foreground">
                           Učitavam strijelce…
                         </p>
                       ) : (
@@ -801,9 +806,7 @@ function HeadToHeadPage() {
                       />
                       {insights.drawsRun && drawsRunN > 1 ? (
                         <div className="rounded-2xl border border-border bg-card p-5 text-center shadow-sm">
-                          <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                            Najduži niz neriješenih utakmica
-                          </p>
+                          <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Najduži niz neriješenih utakmica</p>
                           <p className="mt-2 text-4xl font-bold tabular-nums leading-none">{insights.drawsRun.main}</p>
                           {insights.drawsRun.sub ? (
                             <p className="mt-2 text-[11px] text-muted-foreground">{insights.drawsRun.sub}</p>
@@ -821,9 +824,7 @@ function HeadToHeadPage() {
                       <h2 className="font-display text-xl font-bold">Posjećenost međusobnih susreta</h2>
                       <div className="grid grid-cols-2 gap-3">
                         <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
-                          <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                            Rekordna posjeta
-                          </p>
+                          <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Rekordna posjeta</p>
                           <p className="mt-2 text-3xl font-bold tabular-nums text-primary">
                             {insights.topAtt ? fmtAtt(insights.topAtt.m.att) : "—"}
                           </p>
@@ -834,9 +835,7 @@ function HeadToHeadPage() {
                           ) : null}
                         </div>
                         <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
-                          <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                            Prosječna posjeta
-                          </p>
+                          <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Prosječna posjeta</p>
                           <p className="mt-2 text-3xl font-bold tabular-nums text-primary">
                             {insights.avgAtt ? fmtAtt(insights.avgAtt) : "—"}
                           </p>
@@ -852,7 +851,7 @@ function HeadToHeadPage() {
                       </div>
 
                       {attList.length === 0 ? (
-                        <p className="rounded-2xl border border-border bg-card px-4 py-6 text-sm text-muted-foreground shadow-sm">
+                        <p className="rounded-2xl border border-border bg-card shadow-sm px-4 py-6 text-sm text-muted-foreground">
                           Nema upisanih posjeta.
                         </p>
                       ) : (
