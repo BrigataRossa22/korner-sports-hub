@@ -1,3 +1,4 @@
+import { dataHeaders } from "@/lib/server-fetch";
 import { createServerFn } from "@tanstack/react-start";
 
 export type SeasonGoal = {
@@ -24,8 +25,8 @@ export const getSeasonGoals = createServerFn({ method: "GET" })
     // Supabase vraća najviše 1000 redova odjednom, pa se čita po stranicama
     for (let page = 0; page < 10; page++) {
       const res = await fetch(
-        `${url}/rest/v1/season_goals?season=eq.${season}&order=round.asc,minute.asc,extra.asc,id.asc&limit=1000&offset=${page * 1000}`,
-        { headers: { apikey: key } },
+        `${url}/rest/v1/season_goals_pub?season=eq.${season}&order=round.asc,minute.asc,extra.asc,id.asc&limit=1000&offset=${page * 1000}`,
+        { headers: await dataHeaders(url, key) },
       );
       if (!res.ok) break;
       const rows = (await res.json()) as SeasonGoal[];
