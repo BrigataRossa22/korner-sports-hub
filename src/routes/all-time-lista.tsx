@@ -47,7 +47,7 @@ function Vjecna() {
         <h1 className="mt-2 font-display text-3xl uppercase sm:text-4xl">Vječna tabela</h1>
         <div className="mt-4 flex flex-wrap gap-2">
           {[
-            { v: false, label: "WWIN liga" },
+            { v: false, label: "Premijer liga" },
             { v: true, label: "Prva liga BiH" },
           ].map((o) => (
             <button
