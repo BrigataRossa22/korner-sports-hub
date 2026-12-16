@@ -12,7 +12,12 @@ import { Att, CURRENT_SEASON } from "@/components/MemberBlur";
 
 export const Route = createFileRoute("/raspored-i-rezultati")({
   head: () => ({
-    meta: [{ title: "Raspored i rezultati — Korner BiH" }],
+    meta: [
+      { title: "Raspored i rezultati 2026/27 — Korner BiH" },
+      { name: "description", content: "Raspored i rezultati svih kola Premijer lige BiH 2026/27." },
+      { property: "og:title", content: "Raspored i rezultati 2026/27 — Korner BiH" },
+      { property: "og:description", content: "Raspored i rezultati svih kola Premijer lige BiH 2026/27." },
+    ],
   }),
   errorComponent: LoadError,
   component: Raspored,
@@ -145,7 +150,7 @@ function Raspored() {
       <div className="rule-top mb-5 pt-3">
         <p className="kicker">Raspored i rezultati</p>
         <h1 className="mt-2 flex items-center gap-3 font-display text-3xl uppercase sm:text-4xl">
-          <img src={LIGA_LOGO} alt="WWIN liga" className="h-10 w-auto shrink-0 object-contain sm:h-14" />
+          <img src={LIGA_LOGO} alt="Premijer liga" className="h-10 w-auto shrink-0 object-contain sm:h-14" />
           Premijer liga 2026/27
         </h1>
       </div>
