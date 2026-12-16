@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getEternalTable } from "@/lib/eternal.functions";
 import { normClub, sameClub } from "@/lib/club-match";
-import { fetchAllCached } from "@/lib/server-fetch";
+import { dataHeaders, fetchAllCached, gatedPath } from "@/lib/server-fetch";
 
 export type H2HMatch = {
   date: string | null;
@@ -23,8 +23,8 @@ async function fetchAll<T>(url: string, key: string, path: string, order: string
   const out: T[] = [];
   const size = 1000;
   for (let from = 0; from < 30000; from += size) {
-    const res = await fetch(`${url}/rest/v1/${path}&order=${order}&limit=${size}&offset=${from}`, {
-      headers: { apikey: key },
+    const res = await fetch(`${url}/rest/v1/${gatedPath(path)}&order=${order}&limit=${size}&offset=${from}`, {
+      headers: await dataHeaders(url, key),
     });
     if (!res.ok) break;
     const rows = (await res.json()) as T[];
