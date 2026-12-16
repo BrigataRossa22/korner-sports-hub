@@ -10,7 +10,10 @@ import { useOpponentCrests } from "@/lib/use-opponent-crest";
 
 export const Route = createFileRoute("/u-evropi-klub/$club")({
   head: ({ params }) => ({
-    meta: [{ title: `${params.club} u Evropi — Korner BiH` }],
+    meta: [
+      { title: `${params.club} u Evropi — Korner BiH` },
+      { name: "description", content: `Evropski nastupi kluba ${params.club}: utakmice i rezultati.` },
+    ],
   }),
   errorComponent: LoadError,
   component: KlubUEvropi,
