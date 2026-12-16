@@ -365,7 +365,7 @@ export function ClubMatchesSection({
         key: `liga-${m.id}`,
         date: m.match_date,
         comp: "liga",
-        title: "WWIN liga",
+        title: "Premijer liga",
         sub: m.round !== null ? `${m.round}. kolo` : "",
         home: m.home,
         away: m.away,
