@@ -373,12 +373,24 @@ function Igrac() {
 
       <div className="rule-top mb-5 mt-3 pt-3">
         <p className="kicker">Igrač · ligaški golovi</p>
-        <div className="mt-1 flex flex-wrap items-center gap-3">
-          <PlayerAvatar name={name} className="size-16 sm:size-20" />
-          <h1 className="font-display text-3xl uppercase sm:text-4xl">{name}</h1>
-          {crests.map((c) => (
-            <img key={c.src} src={c.src} alt={c.name} title={c.name} className="size-8 shrink-0 object-contain" />
-          ))}
+        <div className="mt-1 flex items-center gap-4">
+          <PlayerAvatar name={name} className="size-16 shrink-0 sm:size-20" />
+          <div className="min-w-0">
+            <h1 className="font-display text-3xl uppercase leading-tight sm:text-4xl">{name}</h1>
+            {crests.length > 0 && (
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                {crests.map((c) => (
+                  <img
+                    key={c.src}
+                    src={c.src}
+                    alt={c.name}
+                    title={c.name}
+                    className="size-8 shrink-0 object-contain"
+                  />
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
