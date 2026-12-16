@@ -8,7 +8,12 @@ import { useClubCrest } from "@/lib/use-club-crest";
 
 export const Route = createFileRoute("/kup-osvajaci")({
   head: () => ({
-    meta: [{ title: "Osvajači Kupa BiH — Korner BiH" }],
+    meta: [
+      { title: "Osvajači Kupa BiH — Korner BiH" },
+      { name: "description", content: "Svi osvajači Kupa BiH po sezonama i klubovima." },
+      { property: "og:title", content: "Osvajači Kupa BiH — Korner BiH" },
+      { property: "og:description", content: "Svi osvajači Kupa BiH po sezonama i klubovima." },
+    ],
   }),
   component: Osvajaci,
 });
