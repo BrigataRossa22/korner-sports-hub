@@ -13,7 +13,10 @@ import { useMembership } from "@/lib/use-membership";
 
 export const Route = createFileRoute("/igrac/$name")({
   head: ({ params }) => ({
-    meta: [{ title: `${params.name} — golovi — Korner BiH` }],
+    meta: [
+      { title: `${params.name} — golovi i asistencije — Korner BiH` },
+      { name: "description", content: `Golovi i statistika igrača ${params.name} u ligi i kupu BiH.` },
+    ],
   }),
   errorComponent: LoadError,
   component: Igrac,
