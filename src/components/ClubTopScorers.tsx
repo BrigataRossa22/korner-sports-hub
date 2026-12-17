@@ -1,7 +1,23 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { TableSkeleton } from "@/components/TableSkeleton";
-import { getClubTopScorers } from "@/lib/clubscorers.functions";
+import { getClubTopScorers, type ScorerComp } from "@/lib/clubscorers.functions";
 import { Gate } from "@/components/MemberBlur";
+
+const COMPS: { id: ScorerComp; label: string; note: string; empty: string }[] = [
+  {
+    id: "liga",
+    label: "Liga",
+    note: "Samo ligaški golovi za ovaj klub, bez autogolova.",
+    empty: "Još nema podataka o strijelcima u ligi.",
+  },
+  {
+    id: "kup",
+    label: "Kup",
+    note: "Samo golovi u Kupu BiH za ovaj klub, bez autogolova.",
+    empty: "Još nema podataka o strijelcima u Kupu.",
+  },
+];
 
 // Mjesto u tabeli: isti broj golova = isto mjesto
 function withRank<T extends { goals: number }>(rows: T[]) {
@@ -23,11 +39,14 @@ const BADGE: Record<number, string> = {
   3: "bg-foreground/60 text-background",
 };
 
-/** Najbolji strijelci kluba u evropskim takmičenjima. */
+/** Najbolji strijelci kluba u ligi i Kupu BiH. */
 export function ClubTopScorers({ name }: { name: string }) {
+  const [comp, setComp] = useState<ScorerComp>("liga");
+  const cfg = COMPS.find((c) => c.id === comp) ?? COMPS[0];
+
   const { data, isLoading } = useQuery({
-    queryKey: ["club-top-scorers", name, "evropa"],
-    queryFn: () => getClubTopScorers({ data: { name, comp: "evropa" } }),
+    queryKey: ["club-top-scorers", name, comp],
+    queryFn: () => getClubTopScorers({ data: { name, comp } }),
     staleTime: 60 * 60 * 1000,
   });
 
@@ -36,19 +55,35 @@ export function ClubTopScorers({ name }: { name: string }) {
 
   return (
     <section className="mt-10 overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
-      <div className="px-5 pb-3 pt-5">
-        <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-primary">U Evropi</p>
-        <h2 className="font-display text-2xl font-bold uppercase leading-tight">
-          Najbolji strijelci
-        </h2>
+      <div className="flex flex-wrap items-end justify-between gap-3 px-5 pb-3 pt-5">
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-primary">Top 10</p>
+          <h2 className="font-display text-2xl font-bold uppercase leading-tight">
+            Najbolji strijelci
+          </h2>
+        </div>
+        <div className="flex rounded-full bg-muted p-1">
+          {COMPS.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => setComp(c.id)}
+              className={`rounded-full px-5 py-1.5 font-display text-xs font-semibold uppercase tracking-wide transition-colors ${
+                comp === c.id
+                  ? "bg-primary text-primary-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {c.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {isLoading ? (
         <TableSkeleton rows={6} cols={3} />
       ) : ranked.length === 0 ? (
-        <p className="px-5 py-10 text-center text-sm text-muted-foreground">
-          Još nema podataka o strijelcima u Evropi.
-        </p>
+        <p className="px-5 py-10 text-center text-sm text-muted-foreground">{cfg.empty}</p>
       ) : (
         <ol className="px-3 pb-2">
           {ranked.map((r, i) => (
@@ -81,9 +116,7 @@ export function ClubTopScorers({ name }: { name: string }) {
           ))}
         </ol>
       )}
-      <p className="border-t border-border px-5 py-3 text-xs text-muted-foreground">
-        Samo golovi u evropskim takmičenjima za ovaj klub, bez autogolova.
-      </p>
+      <p className="border-t border-border px-5 py-3 text-xs text-muted-foreground">{cfg.note}</p>
     </section>
   );
 }
