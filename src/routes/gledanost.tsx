@@ -112,19 +112,8 @@ function GledanostPage() {
   const leagueAvg = totalGames ? totalAtt / totalGames : 0;
   const best = [...clubs].sort((a, b) => b.total / b.games - a.total / a.games)[0];
 
-  // Mjesto u tabeli: isti broj = isto mjesto
-  const ranked = (() => {
-    let rank = 0;
-    let prev = -1;
-    return clubs.map((c, i) => {
-      const v = sort === "prosjek" ? Math.round(c.total / c.games) : c.total;
-      if (v !== prev) {
-        rank = i + 1;
-        prev = v;
-      }
-      return { ...c, rank };
-    });
-  })();
+  // Mjesta idu redom 1, 2, 3... (bez ponavljanja istog broja)
+  const ranked = clubs.map((c, i) => ({ ...c, rank: i + 1 }));
 
   return (
     <main className="mx-auto max-w-5xl px-3 py-6 sm:px-4 sm:py-8">
