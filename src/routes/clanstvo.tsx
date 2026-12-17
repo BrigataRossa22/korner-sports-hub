@@ -7,7 +7,7 @@ import { openMemberLogin } from "@/components/MemberLock";
 // ---------------------------------------------------------------------------
 // OVDJE UPIŠI PODATKE ZA UPLATU (ostavi "" ako nešto još nemaš, taj red se neće prikazati)
 // ---------------------------------------------------------------------------
-const PRICE = ""; // npr. "20 KM godišnje"
+const PRICE = "20 KM"; // npr. "20 KM godišnje"
 const RECIPIENT = ""; // npr. "Ime i prezime ili naziv udruženja"
 const BANK = ""; // npr. "Raiffeisen Bank"
 const ACCOUNT = ""; // broj računa ili IBAN
@@ -41,7 +41,6 @@ const BENEFITS = [
   "Vlastiti profil: nadimak, slika i omiljeni klub",
   "Groundhopping: dnevnik utakmica koje si gledao uživo, statistika i mapa stadiona",
   "Za kasnije: sačuvaj vijesti koje želiš pročitati",
-  "Komentarisanje ispod vijesti",
   "Podrška portalu koji čuva historiju našeg fudbala",
 ];
 
