@@ -33,8 +33,8 @@ type Mode = "ukupno" | "dom" | "gost";
 
 const MODES: { key: Mode; label: string }[] = [
   { key: "ukupno", label: "Ukupno" },
-  { key: "dom", label: "Domaća" },
-  { key: "gost", label: "Gostujuća" },
+  { key: "dom", label: "Domaćin" },
+  { key: "gost", label: "Gost" },
 ];
 
 /** Tabela samo od domaćih ili samo od gostujućih utakmica, računata iz odigranih utakmica sezone. */
@@ -106,7 +106,7 @@ function Tabela() {
     <div className="mx-auto max-w-6xl px-4 py-8 sm:py-12">
       <div className="rule-top mb-5 pt-3">
         <h1 className="flex items-center gap-3 font-display text-3xl uppercase sm:text-4xl">
-          <img src={LIGA_LOGO} alt="Premijer liga" className="h-10 w-auto shrink-0 object-contain sm:h-14" />
+          <img src={LIGA_LOGO} alt="WWIN liga" className="h-10 w-auto shrink-0 object-contain sm:h-14" />
           Premijer liga 2026/27
         </h1>
         <div className="mt-4 inline-grid grid-cols-3 overflow-hidden rounded-md border border-border">
