@@ -143,7 +143,7 @@ export function StandingsTable({
                               resultStyle[result] ?? "bg-muted text-muted-foreground"
                             }`}
                           >
-                            {result}
+                            {result === "W" ? "P" : result === "D" ? "N" : "I"}
                           </span>
                         ))
                     ) : (
