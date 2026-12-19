@@ -66,6 +66,9 @@ function GoalText({ g }: { g: CupGoal }) {
   );
 }
 
+/** Za prikaz: bez dodataka "(novi)" / "(stari)" koji u bazi služe samo za razlikovanje klubova. */
+const shown = (n: string) => n.replace(/\s*\((novi|stari)\)\s*/gi, " ").trim();
+
 function Team({ name, crest, align }: { name: string; crest: string; align: "left" | "right" }) {
   const img = crest ? (
     <img src={crest} alt="" className="size-6 shrink-0 object-contain" />
@@ -80,13 +83,13 @@ function Team({ name, crest, align }: { name: string; crest: string; align: "lef
     >
       {align === "right" ? (
         <>
-          {name}
+          {shown(name)}
           {img}
         </>
       ) : (
         <>
           {img}
-          {name}
+          {shown(name)}
         </>
       )}
     </span>
@@ -223,8 +226,8 @@ export function RoundTable({
                 </span>
 
                 <div className="flex items-center justify-center gap-2">
-                  <span className="flex flex-1 justify-end" title={m.home}>
-                    <MobileCrest name={m.home} crest={crestFor(m.home) || m.home_crest} />
+                  <span className="flex flex-1 justify-end" title={shown(m.home)}>
+                    <MobileCrest name={m.home} crest={m.home_crest || crestFor(m.home)} />
                   </span>
                   <span className="flex min-w-14 flex-col items-center">
                     <span className="w-full rounded-md bg-muted px-2 py-1 text-center text-sm font-bold tabular-nums">
@@ -243,8 +246,8 @@ export function RoundTable({
                       </span>
                     )}
                   </span>
-                  <span className="flex flex-1" title={m.away}>
-                    <MobileCrest name={m.away} crest={crestFor(m.away) || m.away_crest} />
+                  <span className="flex flex-1" title={shown(m.away)}>
+                    <MobileCrest name={m.away} crest={m.away_crest || crestFor(m.away)} />
                   </span>
                 </div>
 
@@ -265,7 +268,7 @@ export function RoundTable({
               {isOpen && (
                 <div className="bg-muted px-3 pb-4 pt-1">
                   <p className="mb-3 text-center text-xs font-semibold text-muted-foreground">
-                    {m.home} – {m.away}
+                    {shown(m.home)} – {shown(m.away)}
                   </p>
                   <div className="relative">
                     <div
@@ -357,7 +360,7 @@ export function RoundTable({
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
-                        <Team name={m.home} crest={crestFor(m.home) || m.home_crest} align="right" />
+                        <Team name={m.home} crest={m.home_crest || crestFor(m.home)} align="right" />
                         <span className="flex min-w-14 flex-col items-center whitespace-nowrap">
                           <span className="font-bold">
                             {m.score_home !== null && m.score_away !== null
@@ -375,7 +378,7 @@ export function RoundTable({
                             </span>
                           )}
                         </span>
-                        <Team name={m.away} crest={crestFor(m.away) || m.away_crest} align="left" />
+                        <Team name={m.away} crest={m.away_crest || crestFor(m.away)} align="left" />
                       </div>
                     </td>
                     <td className="px-4 py-3 text-right">
