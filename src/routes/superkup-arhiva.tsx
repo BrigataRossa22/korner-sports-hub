@@ -16,20 +16,53 @@ export const Route = createFileRoute("/superkup-arhiva")({
 type Row = {
   season: string;
   winner: string;
-  result: string;
   runnerUp: string;
-  note?: string;
+  /** Rezultat jednog meča */
+  score?: string;
+  /** Dva meča (rezultati iz ugla osvajača) i ukupan rezultat */
+  legs?: [string, string];
+  total?: string;
+  /** Jedanaesterci */
+  pen?: string;
+  /** Kratko objašnjenje ispod rezultata */
+  tag?: string;
 };
 
 // Najnoviji na vrhu
 const ROWS: Row[] = [
-  { season: "2024-25", winner: "Zrinjski Mostar", result: "0:0, 4:1 pen.", runnerUp: "Sarajevo", note: "Odlučili jedanaesterci" },
-  { season: "2023-24", winner: "Zrinjski Mostar", result: "1:0", runnerUp: "Borac Banja Luka" },
-  { season: "1999-00", winner: "Željezničar", result: "0:0, 3:1", runnerUp: "Brotnjo Čitluk" },
-  { season: "1998-99", winner: "Bosna Visoko", result: "2:2, 5:4 pen.", runnerUp: "Sarajevo", note: "Odlučili jedanaesterci" },
-  { season: "1997-98", winner: "Željezničar", result: "4:0", runnerUp: "Sarajevo" },
-  { season: "1996-97", winner: "Sarajevo", result: "2:0, 1:3", runnerUp: "Čelik Zenica", note: "Odlučilo pravilo gola u gostima" },
+  { season: "2024-25", winner: "Zrinjski Mostar", runnerUp: "Sarajevo", score: "0:0", pen: "4:1" },
+  { season: "2023-24", winner: "Zrinjski Mostar", runnerUp: "Borac Banja Luka", score: "1:0" },
+  { season: "1999-00", winner: "Željezničar", runnerUp: "Brotnjo Čitluk", legs: ["0:0", "3:1"], total: "3:1" },
+  { season: "1998-99", winner: "Bosna Visoko", runnerUp: "Sarajevo", score: "2:2", pen: "5:4" },
+  { season: "1997-98", winner: "Željezničar", runnerUp: "Sarajevo", score: "4:0" },
+  { season: "1996-97", winner: "Sarajevo", runnerUp: "Čelik Zenica", legs: ["2:0", "1:3"], total: "3:3", tag: "pravilo gola u gostima" },
 ];
+
+function Result({ r }: { r: Row }) {
+  return (
+    <div className="flex flex-col items-center gap-0.5">
+      {r.legs ? (
+        <>
+          <span className="text-[11px] text-muted-foreground">
+            1. meč <span className="font-semibold text-foreground">{r.legs[0]}</span>
+          </span>
+          <span className="text-[11px] text-muted-foreground">
+            2. meč <span className="font-semibold text-foreground">{r.legs[1]}</span>
+          </span>
+          <span className="mt-0.5 text-sm font-bold">Ukupno {r.total}</span>
+        </>
+      ) : (
+        <span className="text-base font-bold">{r.score}</span>
+      )}
+      {r.pen && (
+        <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-bold uppercase text-muted-foreground">
+          pen. {r.pen}
+        </span>
+      )}
+      {r.tag && <span className="text-[10px] font-semibold uppercase text-muted-foreground">{r.tag}</span>}
+    </div>
+  );
+}
 
 function SuperkupArhiva() {
   const crestFor = useClubCrest();
@@ -52,14 +85,13 @@ function SuperkupArhiva() {
       </div>
 
       <div className="overflow-x-auto rounded-lg border border-border bg-card">
-        <table className="w-full min-w-[560px] text-sm tabular-nums">
+        <table className="w-full min-w-[520px] text-sm tabular-nums">
           <thead>
             <tr className="border-b border-border bg-surface text-xs uppercase text-muted-foreground">
               <th className="px-4 py-3 text-left font-semibold">Sezona</th>
               <th className="px-4 py-3 text-left font-semibold">Osvajač</th>
               <th className="px-4 py-3 text-center font-semibold">Rezultat</th>
               <th className="px-4 py-3 text-left font-semibold">Finalist</th>
-              <th className="hidden px-4 py-3 text-left font-semibold sm:table-cell">Napomene</th>
             </tr>
           </thead>
           <tbody>
@@ -69,22 +101,17 @@ function SuperkupArhiva() {
                 <td className="px-4 py-3">
                   <Club name={r.winner} bold />
                 </td>
-                <td className="whitespace-nowrap px-4 py-3 text-center font-bold">
-                  {r.result}
-                  {r.note && <span className="block text-[10px] font-semibold uppercase text-muted-foreground sm:hidden">{r.note}</span>}
+                <td className="px-4 py-3">
+                  <Result r={r} />
                 </td>
                 <td className="px-4 py-3">
                   <Club name={r.runnerUp} />
                 </td>
-                <td className="hidden px-4 py-3 text-xs text-muted-foreground sm:table-cell">{r.note ?? ""}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <p className="mt-4 text-xs text-muted-foreground">
-        Kod dvomeča rezultati su navedeni redom po mečevima; "pen." označava jedanaesterce.
-      </p>
     </div>
   );
 }
