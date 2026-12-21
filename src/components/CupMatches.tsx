@@ -503,6 +503,75 @@ function RoundNav({
   );
 }
 
+type CrestFn = ReturnType<typeof useClubCrest>;
+
+/** Top 10 strijelaca jedne sezone Kupa BiH (autogolovi se ne računaju). */
+function CupScorers({ season, goals, crestFor }: { season: string; goals: CupGoal[]; crestFor: CrestFn }) {
+  const map = new Map<string, { player: string; club: string; goals: number; pens: number }>();
+  for (const g of goals) {
+    if (g.season !== season || g.kind === "o") continue;
+    const club = g.side === "H" ? g.home : g.away;
+    const key = `${g.player}|${normClub(club)}`;
+    const e = map.get(key) ?? { player: g.player, club, goals: 0, pens: 0 };
+    e.goals += 1;
+    if (g.kind === "p") e.pens += 1;
+    map.set(key, e);
+  }
+  const rows = [...map.values()]
+    .sort((a, b) => b.goals - a.goals || a.pens - b.pens || a.player.localeCompare(b.player, "bs"))
+    .slice(0, 10);
+  const max = rows[0]?.goals ?? 1;
+
+  return (
+    <section className="mt-8 overflow-hidden rounded-2xl border border-border bg-card">
+      <h2 className="border-b border-border px-4 py-3 font-display text-lg font-bold uppercase">
+        Najbolji strijelci Kupa {season}
+      </h2>
+      {rows.length === 0 ? (
+        <p className="px-4 py-6 text-sm text-muted-foreground">Strijelci za ovu sezonu još nisu uneseni.</p>
+      ) : (
+        <ol>
+          {rows.map((r, i) => {
+            const crest = crestFor(r.club);
+            return (
+              <li key={`${r.player}|${r.club}`} className="flex items-center gap-3 border-t border-border px-4 py-3 first:border-t-0">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
+                  {i + 1}
+                </span>
+                {crest ? (
+                  <img src={crest} alt="" className="size-8 shrink-0 object-contain" />
+                ) : (
+                  <span className="size-8 shrink-0" />
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold">
+                    <Gate free={isFreeSeason(season)} fake="Ime Prezime">
+                      {r.player}
+                    </Gate>
+                  </p>
+                  <p className="truncate text-xs text-muted-foreground">{shown(r.club)}</p>
+                  <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted">
+                    <div className="h-full rounded-full bg-primary" style={{ width: `${(r.goals / max) * 100}%` }} />
+                  </div>
+                </div>
+                <div className="shrink-0 text-right">
+                  <span className="text-2xl font-bold tabular-nums">{r.goals}</span>
+                  {r.pens > 0 && (
+                    <span className="block text-[11px] text-muted-foreground">od toga {r.pens} pen.</span>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+      <p className="border-t border-border px-4 py-2 text-[11px] text-muted-foreground">
+        Autogolovi se ne računaju.
+      </p>
+    </section>
+  );
+}
+
 type Scope = "current" | "archive" | "all";
 
 export function CupMatches({ scope = "all" }: { scope?: Scope }) {
@@ -521,6 +590,7 @@ export function CupMatches({ scope = "all" }: { scope?: Scope }) {
   const seasons =
     scope === "archive" ? allSeasons.filter((s) => s !== CURRENT_CUP_SEASON) : allSeasons;
 
+  const [view, setView] = useState<"utakmice" | "statistika">("utakmice");
   const [picked, setPicked] = useState("");
   useEffect(() => {
     try {
@@ -546,6 +616,7 @@ export function CupMatches({ scope = "all" }: { scope?: Scope }) {
         ? picked
         : (seasons[0] ?? "");
   const inSeason = rows.filter((m) => m.season === season);
+  const crestForSeason = useClubCrest(season);
 
   const known = new Set(ROUNDS.map((r) => r.key));
   const extra = [...new Set(inSeason.map((m) => m.round).filter((r) => !known.has(r)))];
@@ -558,7 +629,9 @@ export function CupMatches({ scope = "all" }: { scope?: Scope }) {
   const activeRound =
     roundSel && roundSel.season === season && (roundSel.key === "all" || available.some((o) => o.key === roundSel.key))
       ? roundSel.key
-      : lastKey;
+      : scope === "current"
+        ? lastKey
+        : "all";
   const shownRounds = activeRound === "all" ? available : available.filter((o) => o.key === activeRound);
   const roundNav =
     available.length > 1 ? (
@@ -624,11 +697,37 @@ export function CupMatches({ scope = "all" }: { scope?: Scope }) {
         </div>
       </div>
 
-      {roundNav}
-      {shownRounds.map(({ key, title }) => {
-        const list = inSeason.filter((m) => m.round === key);
-        return list.length ? <RoundTable key={key} title={title} rows={list} goals={goals} /> : null;
-      })}
+      <div className="mt-5 inline-grid grid-cols-2 overflow-hidden rounded-md border border-border">
+        {(
+          [
+            { key: "utakmice", label: "Sve utakmice" },
+            { key: "statistika", label: "Statistika" },
+          ] as const
+        ).map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            onClick={() => setView(t.key)}
+            className={`px-5 py-2 text-xs font-bold uppercase transition-colors sm:px-7 sm:text-sm ${
+              view === t.key ? "bg-primary text-primary-foreground" : "bg-card text-foreground hover:bg-surface"
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {view === "statistika" ? (
+        <CupScorers season={season} goals={goals} crestFor={crestForSeason} />
+      ) : (
+        <>
+          {roundNav}
+          {shownRounds.map(({ key, title }) => {
+            const list = inSeason.filter((m) => m.round === key);
+            return list.length ? <RoundTable key={key} title={title} rows={list} goals={goals} /> : null;
+          })}
+        </>
+      )}
     </div>
   );
 }
