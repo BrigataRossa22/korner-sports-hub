@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { ArrowDown, ArrowUp, Plus, Trash2, Upload, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ImagePlus, Plus, Trash2, Upload, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -36,6 +36,17 @@ function swapItems(list: string[], a: number, b: number): string[] {
   return next;
 }
 
+/** Slika u tekstu se čuva kao poseban red: [[slika:putanja|potpis]] */
+function parseImage(block: string): { path: string; caption: string } | null {
+  const m = block.trim().match(/^\[\[slika:([^\]|]+)(?:\|([^\]]*))?\]\]$/);
+  return m ? { path: m[1] ?? "", caption: (m[2] ?? "").trim() } : null;
+}
+
+function makeImage(path: string, caption: string): string {
+  const clean = caption.replace(/[\[\]|]/g, " ").trim();
+  return `[[slika:${path}${clean ? `|${clean}` : ""}]]`;
+}
+
 export function ArticleEditor({ initial = null }: { initial?: AdminArticle | null }) {
   const navigate = useNavigate();
   const save = useServerFn(saveManagedArticle);
@@ -57,6 +68,56 @@ export function ArticleEditor({ initial = null }: { initial?: AdminArticle | nul
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const bodyFileRef = useRef<HTMLInputElement>(null);
+  const insertAfter = useRef<number | null>(null);
+  const [bodyUploading, setBodyUploading] = useState(false);
+
+  async function readBase64(file: File): Promise<string> {
+    return new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result).split(",")[1] ?? "");
+      reader.onerror = () => reject(new Error("Čitanje fajla nije uspjelo."));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // Slike u tekstu: može se izabrati više odjednom, ubacuju se ispod izabranog mjesta (ili na kraj)
+  async function handleBodyFiles(event: React.ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(event.target.files ?? []) as File[];
+    event.target.value = "";
+    if (files.length === 0) return;
+
+    setBodyUploading(true);
+    const added: string[] = [];
+    try {
+      for (const file of files) {
+        const base64 = await readBase64(file);
+        const result = await upload({
+          data: { fileName: file.name, contentType: file.type, base64 },
+        });
+        added.push(makeImage(result.path, ""));
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Slanje slike nije uspjelo.");
+    } finally {
+      setBodyUploading(false);
+    }
+
+    if (added.length > 0) {
+      const at = insertAfter.current;
+      setBody((prev) => {
+        const pos = at === null ? prev.length : at + 1;
+        return [...prev.slice(0, pos), ...added, ...prev.slice(pos)];
+      });
+      toast.success(added.length === 1 ? "Slika je dodana." : `Dodano slika: ${added.length}.`);
+    }
+    insertAfter.current = null;
+  }
+
+  function pickBodyImages(after: number | null) {
+    insertAfter.current = after;
+    bodyFileRef.current?.click();
+  }
 
   async function handleFile(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -176,58 +237,110 @@ export function ArticleEditor({ initial = null }: { initial?: AdminArticle | nul
 
           <div className="space-y-3">
             <Label>Sadržaj</Label>
-            {body.map((paragraph, index) => (
-              <div key={index} className="flex gap-2">
-                <Textarea
-                  rows={4}
-                  value={paragraph}
-                  onChange={(e) =>
-                    setBody((prev) => prev.map((p, i) => (i === index ? e.target.value : p)))
-                  }
-                  placeholder="Paragraf..."
-                />
-                <div className="flex shrink-0 flex-col gap-1">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Pomjeri gore"
-                    disabled={index === 0}
-                    onClick={() => setBody((prev) => swapItems(prev, index - 1, index))}
-                  >
-                    <ArrowUp className="size-4" />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Pomjeri dolje"
-                    disabled={index === body.length - 1}
-                    onClick={() => setBody((prev) => swapItems(prev, index + 1, index))}
-                  >
-                    <ArrowDown className="size-4" />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Obriši paragraf"
-                    disabled={body.length === 1}
-                    onClick={() => setBody((prev) => prev.filter((_, i) => i !== index))}
-                  >
-                    <Trash2 className="size-4" />
-                  </Button>
+            {body.map((paragraph, index) => {
+              const img = parseImage(paragraph);
+              return (
+                <div key={index} className="flex gap-2">
+                  {img ? (
+                    <div className="min-w-0 flex-1 space-y-2 rounded-md border border-border p-2">
+                      <img
+                        src={`/api/public/slike/${img.path}`}
+                        alt="Slika u tekstu"
+                        className="max-h-64 w-full rounded-md object-cover"
+                      />
+                      <Input
+                        value={img.caption}
+                        onChange={(e) =>
+                          setBody((prev) =>
+                            prev.map((p, i) => (i === index ? makeImage(img.path, e.target.value) : p)),
+                          )
+                        }
+                        placeholder="Potpis ispod slike (opciono)"
+                      />
+                    </div>
+                  ) : (
+                    <Textarea
+                      rows={4}
+                      value={paragraph}
+                      onChange={(e) =>
+                        setBody((prev) => prev.map((p, i) => (i === index ? e.target.value : p)))
+                      }
+                      placeholder="Paragraf..."
+                    />
+                  )}
+                  <div className="flex shrink-0 flex-col gap-1">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label="Pomjeri gore"
+                      disabled={index === 0}
+                      onClick={() => setBody((prev) => swapItems(prev, index - 1, index))}
+                    >
+                      <ArrowUp className="size-4" />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label="Pomjeri dolje"
+                      disabled={index === body.length - 1}
+                      onClick={() => setBody((prev) => swapItems(prev, index + 1, index))}
+                    >
+                      <ArrowDown className="size-4" />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label="Dodaj slike ispod"
+                      title="Dodaj slike ispod"
+                      disabled={bodyUploading}
+                      onClick={() => pickBodyImages(index)}
+                    >
+                      <ImagePlus className="size-4" />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label="Obriši"
+                      disabled={body.length === 1}
+                      onClick={() => setBody((prev) => prev.filter((_, i) => i !== index))}
+                    >
+                      <Trash2 className="size-4" />
+                    </Button>
+                  </div>
                 </div>
-              </div>
-            ))}
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setBody((prev) => [...prev, ""])}
-            >
-              <Plus className="size-4" /> Dodaj paragraf
-            </Button>
+              );
+            })}
+            <input
+              ref={bodyFileRef}
+              type="file"
+              multiple
+              accept="image/jpeg,image/png,image/webp"
+              className="hidden"
+              onChange={handleBodyFiles}
+            />
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setBody((prev) => [...prev, ""])}
+              >
+                <Plus className="size-4" /> Dodaj paragraf
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={bodyUploading}
+                onClick={() => pickBodyImages(null)}
+              >
+                <ImagePlus className="size-4" /> {bodyUploading ? "Šaljem..." : "Dodaj slike"}
+              </Button>
+            </div>
           </div>
         </div>
 
