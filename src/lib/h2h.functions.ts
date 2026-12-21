@@ -44,6 +44,19 @@ type Raw = {
   attendance?: number | null;
 };
 
+// Superkup BiH (samo odigrani mečevi; nema datuma). Rezultati su iz ugla domaćina
+// kako je naveden u arhivi. Prikazuje se u međusobnim susretima kao Kup.
+const SUPERKUP: Raw[] = [
+  { season: "2024-25", match_date: null, home: "Zrinjski Mostar", away: "Sarajevo", score_home: 0, score_away: 0 },
+  { season: "2023-24", match_date: null, home: "Zrinjski Mostar", away: "Borac Banja Luka", score_home: 1, score_away: 0 },
+  { season: "1999-00", match_date: null, home: "Željezničar", away: "Brotnjo Čitluk", score_home: 0, score_away: 0 },
+  { season: "1999-00", match_date: null, home: "Brotnjo Čitluk", away: "Željezničar", score_home: 1, score_away: 3 },
+  { season: "1998-99", match_date: null, home: "Bosna Visoko", away: "Sarajevo", score_home: 2, score_away: 2 },
+  { season: "1997-98", match_date: null, home: "Željezničar", away: "Sarajevo", score_home: 4, score_away: 0 },
+  { season: "1996-97", match_date: null, home: "Sarajevo", away: "Čelik Zenica", score_home: 2, score_away: 0 },
+  { season: "1996-97", match_date: null, home: "Čelik Zenica", away: "Sarajevo", score_home: 3, score_away: 1 },
+];
+
 function namesFrom(res: unknown): string[] {
   const rows: unknown[] = Array.isArray(res)
     ? res
@@ -138,6 +151,7 @@ export const getH2HData = createServerFn({ method: "GET" }).handler(async (): Pr
   for (const r of currentRows) add(r, CURRENT_SEASON, "liga");
   for (const r of cupRows) add(r, r.season ?? "", "kup");
   for (const r of extraRows) add(r, r.season ?? "", "jug");
+  for (const r of SUPERKUP) add(r, r.season ?? "", "kup");
 
   return { clubs, matches };
 });
