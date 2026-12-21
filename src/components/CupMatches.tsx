@@ -175,8 +175,8 @@ export function RoundTable({
   const attText = (n: number, s: string) => <Att n={n} season={s} />;
 
   return (
-    <section className="mt-8 rounded-lg border border-border bg-card">
-      <h2 className="border-b border-border px-4 py-3 font-display text-lg font-bold uppercase">
+    <section className="mt-6 overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+      <h2 className="border-b border-border bg-surface/60 px-4 py-3 font-display text-lg font-bold uppercase">
         {title}
       </h2>
 
@@ -463,7 +463,7 @@ function RoundNav({
     if (next) onPick(next.key);
   };
   const btn =
-    "flex size-10 items-center justify-center rounded-md border border-border bg-card hover:bg-muted disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-card";
+    "flex size-10 shrink-0 items-center justify-center rounded-full border border-border bg-card hover:bg-muted disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-card";
   return (
     <div className="mt-6 flex items-center justify-center gap-2">
       <button
@@ -480,7 +480,7 @@ function RoundNav({
         aria-label="Krug takmičenja"
         value={active}
         onChange={(e) => onPick(e.target.value)}
-        className="h-10 min-w-40 rounded-md border border-border bg-card px-3 text-center text-sm font-bold uppercase"
+        className="h-10 min-w-0 flex-1 rounded-full border border-border bg-card px-4 text-center text-sm font-bold uppercase sm:max-w-xs sm:min-w-48 sm:flex-none"
       >
         <option value="all">Svi krugovi</option>
         {options.map((o) => (
@@ -520,11 +520,10 @@ function CupScorers({ season, goals, crestFor }: { season: string; goals: CupGoa
   const rows = [...map.values()]
     .sort((a, b) => b.goals - a.goals || a.pens - b.pens || a.player.localeCompare(b.player, "bs"))
     .slice(0, 10);
-  const max = rows[0]?.goals ?? 1;
 
   return (
-    <section className="mt-8 overflow-hidden rounded-2xl border border-border bg-card">
-      <h2 className="border-b border-border px-4 py-3 font-display text-lg font-bold uppercase">
+    <section className="mt-6 overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+      <h2 className="border-b border-border bg-surface/60 px-4 py-3 font-display text-lg font-bold uppercase">
         Najbolji strijelci Kupa {season}
       </h2>
       {rows.length === 0 ? (
@@ -534,8 +533,17 @@ function CupScorers({ season, goals, crestFor }: { season: string; goals: CupGoa
           {rows.map((r, i) => {
             const crest = crestFor(r.club);
             return (
-              <li key={`${r.player}|${r.club}`} className="flex items-center gap-3 border-t border-border px-4 py-3 first:border-t-0">
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
+              <li
+                key={`${r.player}|${r.club}`}
+                className={`flex items-center gap-3 border-t border-border px-4 py-3 first:border-t-0 ${
+                  i === 0 ? "bg-primary/5" : ""
+                }`}
+              >
+                <span
+                  className={`flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
+                    i === 0 ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
+                  }`}
+                >
                   {i + 1}
                 </span>
                 {crest ? (
@@ -550,14 +558,13 @@ function CupScorers({ season, goals, crestFor }: { season: string; goals: CupGoa
                     </Gate>
                   </p>
                   <p className="truncate text-xs text-muted-foreground">{shown(r.club)}</p>
-                  <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted">
-                    <div className="h-full rounded-full bg-primary" style={{ width: `${(r.goals / max) * 100}%` }} />
-                  </div>
                 </div>
                 <div className="shrink-0 text-right">
-                  <span className="text-2xl font-bold tabular-nums">{r.goals}</span>
+                  <span className="inline-flex min-w-10 items-center justify-center rounded-full bg-primary/10 px-3 py-1 text-lg font-bold tabular-nums text-primary">
+                    {r.goals}
+                  </span>
                   {r.pens > 0 && (
-                    <span className="block text-[11px] text-muted-foreground">od toga {r.pens} pen.</span>
+                    <span className="mt-0.5 block text-[11px] text-muted-foreground">od toga {r.pens} pen.</span>
                   )}
                 </div>
               </li>
@@ -675,7 +682,7 @@ export function CupMatches({ scope = "all" }: { scope?: Scope }) {
   }
 
   return (
-    <div className="mt-10">
+    <div className="mx-auto mt-8 max-w-3xl">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-display text-2xl font-bold uppercase">Kup BiH {season}</h2>
         <div className="flex items-center gap-2">
@@ -686,7 +693,7 @@ export function CupMatches({ scope = "all" }: { scope?: Scope }) {
             id="kup-sezona"
             value={season}
             onChange={(e) => choose(e.target.value)}
-            className="rounded-md border border-border bg-card px-3 py-1.5 text-sm font-semibold"
+            className="rounded-full border border-border bg-card px-4 py-1.5 text-sm font-semibold"
           >
             {seasons.map((s) => (
               <option key={s} value={s}>
@@ -697,7 +704,7 @@ export function CupMatches({ scope = "all" }: { scope?: Scope }) {
         </div>
       </div>
 
-      <div className="mt-5 inline-grid grid-cols-2 overflow-hidden rounded-md border border-border">
+      <div className="mt-5 grid grid-cols-2 gap-1 rounded-full bg-muted p-1 sm:inline-grid">
         {(
           [
             { key: "utakmice", label: "Sve utakmice" },
@@ -708,8 +715,10 @@ export function CupMatches({ scope = "all" }: { scope?: Scope }) {
             key={t.key}
             type="button"
             onClick={() => setView(t.key)}
-            className={`px-5 py-2 text-xs font-bold uppercase transition-colors sm:px-7 sm:text-sm ${
-              view === t.key ? "bg-primary text-primary-foreground" : "bg-card text-foreground hover:bg-surface"
+            className={`rounded-full px-5 py-2 text-xs font-bold uppercase transition-colors sm:px-8 sm:text-sm ${
+              view === t.key
+                ? "bg-primary text-primary-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground"
             }`}
           >
             {t.label}
