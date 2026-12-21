@@ -47,6 +47,12 @@ export const Route = createFileRoute("/clanak/$slug")({
   component: Clanak,
 });
 
+/** Slika u tekstu vijesti se čuva kao poseban red: [[slika:putanja|potpis]] */
+function parseImage(block: string): { path: string; caption: string } | null {
+  const m = block.trim().match(/^\[\[slika:([^\]|]+)(?:\|([^\]]*))?\]\]$/);
+  return m ? { path: m[1] ?? "", caption: (m[2] ?? "").trim() } : null;
+}
+
 function Clanak() {
   const { content, article } = Route.useLoaderData();
   const live = useComments(article.slug);
@@ -89,14 +95,34 @@ function Clanak() {
           )}
 
           <div className="mt-6 space-y-4">
-            {article.body.map((paragraph, index) => (
-              <p
-                key={`${article.slug}-${index}`}
-                className="text-[1.05rem] leading-relaxed text-foreground/90"
-              >
-                {paragraph}
-              </p>
-            ))}
+            {article.body.map((paragraph, index) => {
+              const img = parseImage(paragraph);
+              if (img) {
+                return (
+                  <figure key={`${article.slug}-${index}`} className="my-6">
+                    <img
+                      src={`/api/public/slike/${img.path}`}
+                      alt={img.caption || article.title}
+                      loading="lazy"
+                      className="w-full rounded-md object-cover"
+                    />
+                    {img.caption && (
+                      <figcaption className="mt-2 text-xs text-muted-foreground">
+                        {img.caption}
+                      </figcaption>
+                    )}
+                  </figure>
+                );
+              }
+              return (
+                <p
+                  key={`${article.slug}-${index}`}
+                  className="text-[1.05rem] leading-relaxed text-foreground/90"
+                >
+                  {paragraph}
+                </p>
+              );
+            })}
           </div>
 
           <Comments slug={article.slug} />
