@@ -28,6 +28,7 @@ const kupSub: ReadonlyArray<Item> = [
   { to: "/kup-sezona", label: "Sezona 2026/27" },
   { to: "/kup-arhiva", label: "Arhiva kupa" },
   { to: "/kup-osvajaci", label: "Osvajači" },
+  { to: "/superkup-arhiva", label: "Arhiva superkupa" },
 ];
 
 const statSub: ReadonlyArray<Item> = [
@@ -40,7 +41,7 @@ const statSub: ReadonlyArray<Item> = [
 ];
 
 const repSub: ReadonlyArray<Item> = [
-  { to: "/reprezentacija", label: "Vijesti" }, 
+  { to: "/reprezentacija", label: "Vijesti" },
   { to: "/reprezentacija-arhiva", label: "Arhiva utakmica" },
   { to: "/reprezentacija-statistika", label: "Statistika" },
 ];
