@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { PlayerAvatar } from "@/components/PlayerAvatar";
 import { TableSkeleton } from "@/components/TableSkeleton";
+import { useClubCrest } from "@/lib/use-club-crest";
 import { getBrojke, type TopRow } from "@/lib/brojke.functions";
 
 export const Route = createFileRoute("/brojke")({
@@ -28,6 +29,7 @@ function TopTable({
   linkPlayers?: boolean;
   photos?: boolean;
 }) {
+  const crestFor = useClubCrest();
   return (
     <section className="overflow-hidden rounded-xl border border-border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-4 py-3">
@@ -47,6 +49,9 @@ function TopTable({
           <tbody>
             {rows.map((r, i) => {
               const rank = i + 1;
+              // Grb kluba: u sezoni klub iz te sezone, u ukupnom prikazu posljednji klub igrača
+              const club = r.clubs[r.clubs.length - 1] ?? "";
+              const crest = club ? crestFor(club) : null;
               return (
                 <tr key={`${r.name}-${i}`} className="border-b border-border/70 last:border-0 even:bg-surface/50">
                   <td className={`px-3 py-2.5 text-center font-semibold ${rank <= 3 ? "text-primary" : ""}`}>
@@ -55,6 +60,11 @@ function TopTable({
                   <td className="px-2 py-2.5">
                     <span className="flex items-center gap-3">
                       {photos && <PlayerAvatar name={r.name} />}
+                      {crest ? (
+                        <img src={crest} alt="" title={club} className="size-6 shrink-0 object-contain" />
+                      ) : (
+                        <span className="size-6 shrink-0" />
+                      )}
                       <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
                         {linkPlayers ? (
                           <Link
