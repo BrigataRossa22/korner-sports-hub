@@ -377,7 +377,7 @@ function Igrac() {
       <div className="rule-top mb-5 mt-3 pt-3">
         <p className="kicker">Igrač · ligaški golovi</p>
         <div className="mt-1 flex items-center gap-4">
-          <PlayerAvatar name={name} className="size-16 shrink-0 sm:size-20" />
+          <PlayerAvatar name={name} hideEmpty className="size-16 shrink-0 sm:size-20" />
           <div className="min-w-0">
             <h1 className="font-display text-3xl uppercase leading-tight sm:text-4xl">{name}</h1>
             {crests.length > 0 && (
