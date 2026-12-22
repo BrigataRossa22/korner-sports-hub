@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { CalendarDays, Crown, MapPin, Trophy, Users } from "lucide-react";
+import { Crown, Trophy } from "lucide-react";
 import { useClubCrest } from "@/lib/use-club-crest";
-import { getSuperkup, type SuperkupGoal, type SuperkupMatch } from "@/lib/superkup.functions";
+import { getSuperkup, type SuperkupMatch } from "@/lib/superkup.functions";
 
 export const Route = createFileRoute("/superkup-arhiva")({
   head: () => ({
@@ -27,6 +27,9 @@ const SPECIAL: Special[] = [
   { kind: "double", season: "2000-01", winner: "Željezničar" },
 ];
 // Gdje se specijalni redovi ubacuju: iza ove sezone (najnoviji na vrhu)
+const BALL_URL =
+  "https://wxyxcfalnqttwchxebpn.supabase.co/storage/v1/object/public/slike/lopta.webp";
+
 const SPECIAL_AFTER = "2023-24";
 
 type Final = {
@@ -103,23 +106,6 @@ function matchLabel(f: Final, m: SuperkupMatch) {
   return `${m.leg}. meč`;
 }
 
-function ScorerList({ goals, align }: { goals: SuperkupGoal[]; align: "left" | "right" }) {
-  if (goals.length === 0) return <div />;
-  return (
-    <ul className={`space-y-1 text-sm ${align === "right" ? "text-right" : "text-left"}`}>
-      {goals.map((g) => (
-        <li key={g.id} className="leading-snug">
-          <span className="font-medium">{g.player}</span>
-          <span className="ml-1.5 tabular-nums text-muted-foreground">
-            {g.minute != null ? `${g.minute}${g.extra ? `+${g.extra}` : ""}'` : ""}
-            {g.kind === "p" ? " (p)" : g.kind === "o" ? " (ag)" : ""}
-          </span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 function SuperkupArhiva() {
   const crestFor = useClubCrest();
   const { data, isLoading } = useQuery({ queryKey: ["superkup"], queryFn: () => getSuperkup() });
@@ -184,99 +170,121 @@ function SuperkupArhiva() {
       key: f.season,
       node: (
         <li key={f.season} className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
-          <div className="flex items-center justify-between gap-3 border-b border-border bg-surface/60 px-5 py-2.5">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
-              <Trophy className="size-3.5" />
+          <div className="flex items-center justify-between gap-3 border-b border-border bg-surface/60 px-4 py-3 sm:px-5">
+            <h2 className="inline-flex items-center gap-2 font-display text-lg font-bold uppercase">
+              <Trophy className="size-4 text-primary" />
               {f.season}
-            </span>
-            {f.how === "away" && (
-              <span className="text-[11px] font-semibold uppercase text-muted-foreground">pravilo gola u gostima</span>
+            </h2>
+            {f.winner && (
+              <span className="inline-flex min-w-0 items-center gap-1.5 text-xs font-semibold text-primary sm:text-sm">
+                <Crown className="size-4 shrink-0" />
+                <Crest name={f.winner} size="size-5" />
+                <span className="truncate">{f.winner}</span>
+              </span>
             )}
           </div>
 
-          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-5 py-5 sm:gap-6">
-            <div className="flex flex-col items-center gap-2 text-center sm:flex-row sm:justify-end sm:text-right">
-              <span className="order-2 text-sm font-bold sm:order-1 sm:text-base">{f.left}</span>
-              <span className="order-1 sm:order-2">
-                <Crest name={f.left} size="size-11 sm:size-12" />
-              </span>
-            </div>
-
-            <div className="flex flex-col items-center gap-1.5">
-              <span className="text-3xl font-bold leading-none tabular-nums sm:text-4xl">
-                {f.aggLeft}:{f.aggRight}
-              </span>
-              {f.twoLegs && (
-                <span className="text-[11px] font-semibold uppercase text-muted-foreground">ukupno</span>
-              )}
-              {f.penLeft != null && f.penRight != null && (
-                <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-bold uppercase text-primary">
-                  Jedanaesterci {f.penLeft}:{f.penRight}
-                </span>
-              )}
-            </div>
-
-            <div className="flex flex-col items-center gap-2 text-center sm:flex-row sm:justify-start sm:text-left">
-              <span>
-                <Crest name={f.right} size="size-11 sm:size-12" />
-              </span>
-              <span className="text-sm font-medium text-muted-foreground sm:text-base">{f.right}</span>
-            </div>
+          <div className="grid grid-cols-[3.75rem_1fr_4.5rem] items-center gap-2 px-3 py-2 text-xs uppercase text-muted-foreground sm:grid-cols-[6rem_1fr_6rem] sm:px-5">
+            <span>Datum</span>
+            <span className="text-center">Utakmica</span>
+            <span className="text-right">Gledalaca</span>
           </div>
 
-          {f.winner && (
-            <p className="-mt-1 flex items-center justify-center gap-1.5 pb-4 text-xs font-semibold text-primary">
-              <Crown className="size-3.5" />
-              Osvajač Superkupa: {f.winner}
-            </p>
-          )}
+          {f.matches.map((m) => {
+            const goals = [...m.superkup_goals].sort(
+              (x, y) => (x.minute ?? 0) + (x.extra ?? 0) / 100 - ((y.minute ?? 0) + (y.extra ?? 0) / 100),
+            );
+            const date = fmtDate(m.match_date);
+            const hasPen = m.pen_home != null && m.pen_away != null;
+            return (
+              <div key={m.id} className="border-t border-border">
+                <div className="grid grid-cols-[3.75rem_1fr_4.5rem] items-center gap-2 px-3 py-3 sm:grid-cols-[6rem_1fr_6rem] sm:px-5">
+                  <span className="text-[10px] leading-tight tabular-nums text-muted-foreground sm:text-xs">
+                    {date ?? "—"}
+                    <span className="block text-[9px] font-semibold uppercase sm:text-[10px]">{matchLabel(f, m)}</span>
+                  </span>
 
-          <div className="divide-y divide-border border-t border-border">
-            {f.matches.map((m) => {
-              const goals = [...m.superkup_goals].sort(
-                (x, y) => (x.minute ?? 0) + (x.extra ?? 0) / 100 - ((y.minute ?? 0) + (y.extra ?? 0) / 100),
-              );
-              const teamOf = (g: SuperkupGoal) => (g.side === "H" ? m.home : m.away);
-              const leftGoals = goals.filter((g) => teamOf(g) === f.left);
-              const rightGoals = goals.filter((g) => teamOf(g) === f.right);
-              const date = fmtDate(m.match_date);
-              return (
-                <div key={m.id} className="px-5 py-4">
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                    <span className="font-bold uppercase text-foreground">{matchLabel(f, m)}</span>
-                    <span className="font-semibold text-foreground">
-                      {m.home} {m.score_home}:{m.score_away} {m.away}
-                      {m.pen_home != null && m.pen_away != null ? ` (${m.pen_home}:${m.pen_away} p)` : ""}
+                  <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-3">
+                    <span className="flex items-center justify-end gap-2 text-right text-xs font-medium sm:text-sm">
+                      <span className="hidden sm:inline">{m.home}</span>
+                      <Crest name={m.home} size="size-7 sm:size-6" />
                     </span>
-                    {date && (
-                      <span className="inline-flex items-center gap-1">
-                        <CalendarDays className="size-3.5" />
-                        {date}
+                    <span className="flex min-w-14 flex-col items-center">
+                      <span className="w-full rounded-md bg-muted px-2 py-1 text-center text-sm font-bold tabular-nums">
+                        {m.score_home != null && m.score_away != null ? `${m.score_home}:${m.score_away}` : "–"}
                       </span>
-                    )}
-                    {m.stadium && (
-                      <span className="inline-flex items-center gap-1">
-                        <MapPin className="size-3.5" />
-                        {m.stadium}
-                      </span>
-                    )}
-                    {m.attendance != null && (
-                      <span className="inline-flex items-center gap-1">
-                        <Users className="size-3.5" />
-                        {fmtNum(m.attendance)} gledatelja
-                      </span>
+                      {hasPen && (
+                        <span className="mt-0.5 whitespace-nowrap text-[9px] font-semibold uppercase text-muted-foreground">
+                          pen. {m.pen_home}:{m.pen_away}
+                        </span>
+                      )}
+                    </span>
+                    <span className="flex items-center gap-2 text-xs font-medium sm:text-sm">
+                      <Crest name={m.away} size="size-7 sm:size-6" />
+                      <span className="hidden sm:inline">{m.away}</span>
+                    </span>
+                  </div>
+
+                  <span className="text-right text-sm tabular-nums">
+                    {m.attendance != null ? fmtNum(m.attendance) : ""}
+                  </span>
+                </div>
+
+                {(m.stadium || goals.length > 0) && (
+                  <div className="bg-muted/50 px-3 pb-4 pt-3 sm:px-5">
+                    <p className="mb-2 text-center text-xs font-semibold text-muted-foreground">
+                      {m.home} – {m.away}
+                      {m.stadium ? ` · ${m.stadium}` : ""}
+                    </p>
+                    {goals.length > 0 && (
+                      <div className="relative">
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-foreground/30"
+                        />
+                        <ul className="space-y-2 text-xs sm:text-sm">
+                          {goals.map((g) => {
+                            const isHome = g.side === "H";
+                            const minute = (
+                              <span className="font-semibold tabular-nums">
+                                {g.minute != null ? `${g.minute}${g.extra ? `+${g.extra}` : ""}'` : ""}
+                              </span>
+                            );
+                            const who = (
+                              <span>
+                                <span className="font-semibold">{g.player}</span>
+                                <span className="text-muted-foreground">
+                                  {g.kind === "p" ? " (pen.)" : g.kind === "o" ? " (autogol)" : ""}
+                                </span>
+                              </span>
+                            );
+                            return (
+                              <li key={g.id} className="relative grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+                                <div className="min-w-0 text-right">{isHome ? who : minute}</div>
+                                <span className="relative z-10 flex min-w-8 justify-center">
+                                  <span className="rounded-full bg-muted p-0.5">
+                                    <img src={BALL_URL} alt="" className="size-5 object-contain" />
+                                  </span>
+                                </span>
+                                <div className="min-w-0 text-left">{isHome ? minute : who}</div>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </div>
                     )}
                   </div>
-                  {goals.length > 0 && (
-                    <div className="mt-3 grid grid-cols-2 gap-6 rounded-xl bg-muted/40 px-4 py-3">
-                      <ScorerList goals={leftGoals} align="left" />
-                      <ScorerList goals={rightGoals} align="right" />
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+                )}
+              </div>
+            );
+          })}
+
+          {f.twoLegs && (
+            <p className="border-t border-border bg-surface/60 px-5 py-2 text-center text-xs font-semibold uppercase text-muted-foreground">
+              Ukupno {f.left} {f.aggLeft}:{f.aggRight} {f.right}
+              {f.how === "away" ? " · pravilo gola u gostima" : ""}
+            </p>
+          )}
         </li>
       ),
     });
