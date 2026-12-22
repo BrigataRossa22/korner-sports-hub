@@ -106,9 +106,52 @@ function matchLabel(f: Final, m: SuperkupMatch) {
   return `${m.leg}. meč`;
 }
 
+function KornerSpinner() {
+  return (
+    <div className="flex flex-col items-center gap-3 py-6" role="status" aria-label="Učitavanje">
+      <div className="relative size-14">
+        <span className="absolute inset-0 rounded-full border-4 border-primary/15" />
+        <span className="absolute inset-0 animate-spin rounded-full border-4 border-transparent border-t-primary" />
+        <span className="absolute inset-2 flex items-center justify-center rounded-full bg-primary font-display text-lg font-bold text-primary-foreground">
+          K
+        </span>
+      </div>
+      <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Učitavanje</span>
+    </div>
+  );
+}
+
+function SuperkupSkeleton() {
+  return (
+    <ul className="space-y-4" aria-hidden="true">
+      {[0, 1].map((i) => (
+        <li key={i} className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+          <div className="flex items-center justify-between border-b border-border bg-surface/60 px-5 py-3">
+            <span className="h-5 w-24 animate-pulse rounded bg-muted" />
+            <span className="h-5 w-36 animate-pulse rounded bg-muted" />
+          </div>
+          <div className="flex items-center gap-3 px-5 py-5">
+            <span className="h-4 w-16 animate-pulse rounded bg-muted" />
+            <span className="mx-auto flex items-center gap-3">
+              <span className="size-7 animate-pulse rounded-full bg-muted" />
+              <span className="h-8 w-16 animate-pulse rounded-md bg-muted" />
+              <span className="size-7 animate-pulse rounded-full bg-muted" />
+            </span>
+            <span className="h-4 w-12 animate-pulse rounded bg-muted" />
+          </div>
+          <div className="space-y-2 border-t border-border bg-muted/50 px-5 py-4">
+            <span className="mx-auto block h-3 w-40 animate-pulse rounded bg-muted" />
+            <span className="mx-auto block h-3 w-56 animate-pulse rounded bg-muted" />
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function SuperkupArhiva() {
   const crestFor = useClubCrest();
-  const { data, isLoading } = useQuery({ queryKey: ["superkup"], queryFn: () => getSuperkup() });
+  const { data, isLoading, isError } = useQuery({ queryKey: ["superkup"], queryFn: () => getSuperkup() });
 
   const Crest = ({ name, size = "size-7" }: { name: string; size?: string }) => {
     const c = crestFor(name);
@@ -313,7 +356,12 @@ function SuperkupArhiva() {
       </div>
 
       {isLoading ? (
-        <p className="py-10 text-center text-sm text-muted-foreground">Učitavanje…</p>
+        <>
+          <KornerSpinner />
+          <SuperkupSkeleton />
+        </>
+      ) : isError ? (
+        <p className="py-10 text-center text-sm text-muted-foreground">Podaci trenutno nisu dostupni. Pokušaj ponovo.</p>
       ) : (
         <ul className="space-y-4">{items.map((i) => i.node)}</ul>
       )}
