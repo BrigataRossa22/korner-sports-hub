@@ -22,12 +22,14 @@ function TopTable({
   rows,
   linkPlayers,
   photos = true,
+  crests: showCrests = false,
 }: {
   title: string;
   unit: string;
   rows: TopRow[];
   linkPlayers?: boolean;
   photos?: boolean;
+  crests?: boolean;
 }) {
   const crestFor = useClubCrest();
   return (
@@ -52,7 +54,7 @@ function TopTable({
               // Grbovi svih klubova igrača (u sezoni samo klubovi iz te sezone), bez ponavljanja
               const seen = new Set<string>();
               const crests: { club: string; crest: string }[] = [];
-              for (const club of r.clubs) {
+              for (const club of showCrests ? r.clubs : []) {
                 const c = crestFor(club);
                 if (c && !seen.has(c)) {
                   seen.add(c);
@@ -67,7 +69,7 @@ function TopTable({
                   <td className="px-2 py-2.5">
                     <span className="flex items-center gap-3">
                       {photos && <PlayerAvatar name={r.name} />}
-                      {crests.length > 0 ? (
+                      {!showCrests ? null : crests.length > 0 ? (
                         <span className="flex shrink-0 items-center gap-1">
                           {crests.map((c) => (
                             <img key={c.crest} src={c.crest} alt="" title={c.club} className="size-6 shrink-0 object-contain" />
@@ -138,15 +140,7 @@ function BrojkePage() {
   return (
     <main className="mx-auto max-w-6xl px-4 py-8">
       <p className="text-xs font-semibold uppercase tracking-wider text-primary">Statistika</p>
-      <h1 className="font-display text-3xl font-bold uppercase">Brojke</h1>
-      <p className="mb-6 mt-1 text-sm text-muted-foreground">
-        {season
-          ? `Najbolji strijelci${noAssists ? "" : " i asistenti"} sezone ${season}`
-          : "Svi ligaški golovi i asistencije od 2002-03 do 2026-27 · klikni na igrača da vidiš sve njegove golove"}
-        {data && !season
-          ? ` · u obračunu ${data.seasons.length} ${data.seasons.length === 1 ? "sezona" : "sezona"}, ${data.goalsTotal} golova · asistencije se vode od 2009-10`
-          : ""}
-      </p>
+      <h1 className="mb-6 font-display text-3xl font-bold uppercase">Brojke</h1>
 
       {data && picker}
 
@@ -157,18 +151,20 @@ function BrojkePage() {
       ) : (
         <div className={`grid gap-6 ${noAssists ? "" : "lg:grid-cols-2"}`}>
           <TopTable
-            title={season ? `Top 10 strijelaca · Liga ${season}` : "Top 25 strijelaca · Liga"}
+            title={season ? `Top 10 strijelaca · Liga ${season}` : "Top 10 strijelaca · Liga"}
             unit="Golova"
-            rows={season ? (data.scorersBySeason[season] ?? []) : data.scorers}
+            rows={season ? (data.scorersBySeason[season] ?? []) : data.scorers.slice(0, 10)}
             linkPlayers
             photos={!season}
+            crests={!!season}
           />
           {!noAssists && (
             <TopTable
-              title={season ? `Top 10 asistenata · Liga ${season}` : "Top 25 asistenata · Liga"}
+              title={season ? `Top 10 asistenata · Liga ${season}` : "Top 10 asistenata · Liga"}
               unit="Asistencija"
-              rows={season ? (data.assistsBySeason[season] ?? []) : data.assists}
+              rows={season ? (data.assistsBySeason[season] ?? []) : data.assists.slice(0, 10)}
               photos={!season}
+              crests={!!season}
             />
           )}
         </div>
