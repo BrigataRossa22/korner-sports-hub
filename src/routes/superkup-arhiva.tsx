@@ -275,10 +275,9 @@ function SuperkupArhiva() {
 
                 {(m.stadium || goals.length > 0) && (
                   <div className="bg-muted/50 px-3 pb-4 pt-3 sm:px-5">
-                    <p className="mb-2 text-center text-xs font-semibold text-muted-foreground">
-                      {m.home} – {m.away}
-                      {m.stadium ? ` · ${m.stadium}` : ""}
-                    </p>
+                    {m.stadium && (
+                      <p className="mb-2 text-center text-xs font-semibold text-muted-foreground">{m.stadium}</p>
+                    )}
                     {goals.length > 0 && (
                       <div className="relative">
                         <div
