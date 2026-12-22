@@ -3,8 +3,19 @@ import { Camera } from "lucide-react";
 import { uploadPlayerPhoto, usePlayerPhotos } from "@/lib/player-photos";
 import { useMembership } from "@/lib/use-membership";
 
-/** Slika igrača lijevo od imena. Bez slike: inicijali. Urednik klikom dodaje ili mijenja sliku. */
-export function PlayerAvatar({ name, className = "size-9" }: { name: string; className?: string }) {
+/**
+ * Slika igrača lijevo od imena. Bez slike: inicijali. Urednik klikom dodaje ili mijenja sliku.
+ * Sa hideEmpty posjetioci igrača bez slike ne vide ništa (urednik i dalje vidi krug za dodavanje slike).
+ */
+export function PlayerAvatar({
+  name,
+  className = "size-9",
+  hideEmpty = false,
+}: {
+  name: string;
+  className?: string;
+  hideEmpty?: boolean;
+}) {
   const { photoOf, refresh } = usePlayerPhotos();
   const m = useMembership();
   const input = useRef<HTMLInputElement>(null);
@@ -30,6 +41,8 @@ export function PlayerAvatar({ name, className = "size-9" }: { name: string; cla
     setBusy(false);
     if (input.current) input.current.value = "";
   }
+
+  if (!url && hideEmpty && !m.isAdmin) return null;
 
   const face = url ? (
     <img src={url} alt={name} loading="lazy" className={`${className} shrink-0 rounded-full bg-muted object-cover`} />
