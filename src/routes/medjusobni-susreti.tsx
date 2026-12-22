@@ -9,14 +9,14 @@ import { useClubCrest } from "@/lib/use-club-crest";
 export const Route = createFileRoute("/medjusobni-susreti")({
   head: () => ({ meta: [
       { title: "Međusobni susreti — Korner BiH" },
-      { name: "description", content: "Uporedi dva kluba: omjer pobjeda, svi rezultati, strijelci, rekordi i nizovi u ligi i kupu BiH." },
+      { name: "description", content: "Uporedi dva kluba: omjer pobjeda, svi rezultati, strijelci, rekordi i nizovi u ligi, kupu i Superkupu BiH." },
       { property: "og:title", content: "Međusobni susreti — Korner BiH" },
-      { property: "og:description", content: "Uporedi dva kluba: omjer pobjeda, svi rezultati, strijelci, rekordi i nizovi u ligi i kupu BiH." },
+      { property: "og:description", content: "Uporedi dva kluba: omjer pobjeda, svi rezultati, strijelci, rekordi i nizovi u ligi, kupu i Superkupu BiH." },
     ] }),
   component: HeadToHeadPage,
 });
 
-type Filter = "sve" | "liga" | "kup" | "jug";
+type Filter = "sve" | "liga" | "kup" | "superkup" | "jug";
 
 type Venue = "sve" | "dom" | "gost";
 
@@ -36,6 +36,7 @@ const FILTER_LABEL: Record<Filter, string> = {
   sve: "Sve",
   liga: "Liga",
   kup: "Kup BiH",
+  superkup: "Superkup",
   jug: "Jugoslavija",
 };
 
@@ -391,7 +392,11 @@ function HeadToHeadPage() {
 
   // "Jugoslavija" se nudi samo kad za ovaj par klubova postoje takve utakmice
   const hasJug = all.some((m) => m.comp === "jug");
-  const filters: Filter[] = hasJug ? ["sve", "liga", "kup", "jug"] : ["sve", "liga", "kup"];
+  // "Superkup" se nudi samo kad su ova dva kluba igrala Superkup
+  const hasSuperkup = all.some((m) => m.comp === "superkup");
+  const filters: Filter[] = ["sve", "liga", "kup"];
+  if (hasSuperkup) filters.push("superkup");
+  if (hasJug) filters.push("jug");
   const activeFilter: Filter = filters.includes(filter) ? filter : "sve";
 
   // Takmičenje (Sve / Liga / Kup...), pa teren iz ugla Kluba 1:
@@ -466,8 +471,12 @@ function HeadToHeadPage() {
 
   // Strijelci u izabranim utakmicama (isti filter takmičenja i terena kao gore)
   const scorers = useMemo(() => {
-    const comps: Array<"liga" | "kup"> =
-      activeFilter === "sve" ? ["liga", "kup"] : activeFilter === "liga" ? ["liga"] : activeFilter === "kup" ? ["kup"] : [];
+    const comps: Array<"liga" | "kup" | "superkup"> =
+      activeFilter === "sve"
+        ? ["liga", "kup", "superkup"]
+        : activeFilter === "liga" || activeFilter === "kup" || activeFilter === "superkup"
+          ? [activeFilter]
+          : [];
     const goals = (goalData ?? []).filter((g) => {
       if (!comps.includes(g.comp)) return false;
       if (venue === "dom") return sameClub(g.home, a);
@@ -925,6 +934,7 @@ function HeadToHeadPage() {
                             <p className="mt-1 text-center text-[10px] text-muted-foreground">
                               {m.season}
                               {m.comp === "kup" ? " · Kup BiH" : ""}
+                              {m.comp === "superkup" ? " · Superkup" : ""}
                               {m.comp === "jug" ? " · Jugoslavija" : ""}
                             </p>
                           </div>
@@ -971,6 +981,11 @@ function HeadToHeadPage() {
                                     {m.comp === "kup" ? (
                                       <span className="ml-2 rounded bg-surface px-1.5 py-0.5 text-[10px] font-semibold uppercase text-foreground">
                                         Kup
+                                      </span>
+                                    ) : null}
+                                    {m.comp === "superkup" ? (
+                                      <span className="ml-2 rounded bg-surface px-1.5 py-0.5 text-[10px] font-semibold uppercase text-foreground">
+                                        Superkup
                                       </span>
                                     ) : null}
                                     {m.comp === "jug" ? (
