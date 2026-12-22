@@ -6,7 +6,7 @@ import { dataHeaders, fetchAllCached, gatedPath } from "@/lib/server-fetch";
 export type H2HMatch = {
   date: string | null;
   season: string;
-  comp: "liga" | "kup" | "jug";
+  comp: "liga" | "kup" | "superkup" | "jug";
   home: string;
   away: string;
   sh: number;
@@ -44,19 +44,6 @@ type Raw = {
   attendance?: number | null;
 };
 
-// Superkup BiH (samo odigrani mečevi; nema datuma). Rezultati su iz ugla domaćina
-// kako je naveden u arhivi. Prikazuje se u međusobnim susretima kao Kup.
-const SUPERKUP: Raw[] = [
-  { season: "2024-25", match_date: null, home: "Zrinjski Mostar", away: "Sarajevo", score_home: 0, score_away: 0 },
-  { season: "2023-24", match_date: null, home: "Zrinjski Mostar", away: "Borac Banja Luka", score_home: 1, score_away: 0 },
-  { season: "1999-00", match_date: null, home: "Željezničar", away: "Brotnjo Čitluk", score_home: 0, score_away: 0 },
-  { season: "1999-00", match_date: null, home: "Brotnjo Čitluk", away: "Željezničar", score_home: 1, score_away: 3 },
-  { season: "1998-99", match_date: null, home: "Bosna Visoko", away: "Sarajevo", score_home: 2, score_away: 2 },
-  { season: "1997-98", match_date: null, home: "Željezničar", away: "Sarajevo", score_home: 4, score_away: 0 },
-  { season: "1996-97", match_date: null, home: "Sarajevo", away: "Čelik Zenica", score_home: 2, score_away: 0 },
-  { season: "1996-97", match_date: null, home: "Čelik Zenica", away: "Sarajevo", score_home: 3, score_away: 1 },
-];
-
 function namesFrom(res: unknown): string[] {
   const rows: unknown[] = Array.isArray(res)
     ? res
@@ -78,7 +65,7 @@ export const getH2HData = createServerFn({ method: "GET" }).handler(async (): Pr
   const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
   if (!url || !key) return { clubs: [], matches: [] };
 
-  const [seasonRows, currentRows, cupRows, standingRows, extraRows] = await Promise.all([
+  const [seasonRows, currentRows, cupRows, standingRows, extraRows, superkupRows] = await Promise.all([
     fetchAll<Raw>(
       url,
       key,
@@ -105,6 +92,13 @@ export const getH2HData = createServerFn({ method: "GET" }).handler(async (): Pr
       "h2h_extra?select=season,match_date,home,away,score_home,score_away,attendance",
       "id.asc",
     ),
+    // Superkup BiH (tabela superkup_matches)
+    fetchAll<Raw>(
+      url,
+      key,
+      "superkup_matches?select=season,match_date,home,away,score_home,score_away,attendance",
+      "season.asc",
+    ),
   ]);
 
   // 1) Spisak klubova iz Vječne liste (isti izvor kao stranica Vječna tabela)
@@ -130,7 +124,7 @@ export const getH2HData = createServerFn({ method: "GET" }).handler(async (): Pr
   const seen = new Set<string>();
   const matches: H2HMatch[] = [];
 
-  const add = (r: Raw, season: string, comp: "liga" | "kup" | "jug") => {
+  const add = (r: Raw, season: string, comp: "liga" | "kup" | "superkup" | "jug") => {
     if (r.score_home == null || r.score_away == null) return;
     const k = `${comp}|${season}|${r.match_date}|${r.home}|${r.away}|${r.score_home}-${r.score_away}`;
     if (seen.has(k)) return;
@@ -151,17 +145,17 @@ export const getH2HData = createServerFn({ method: "GET" }).handler(async (): Pr
   for (const r of currentRows) add(r, CURRENT_SEASON, "liga");
   for (const r of cupRows) add(r, r.season ?? "", "kup");
   for (const r of extraRows) add(r, r.season ?? "", "jug");
-  for (const r of SUPERKUP) add(r, r.season ?? "", "kup");
+  for (const r of superkupRows) add(r, r.season ?? "", "superkup");
 
   return { clubs, matches };
 });
 
 // ---------------------------------------------------------------------------
-// Strijelci u međusobnim utakmicama dva kluba (liga + Kup BiH)
+// Strijelci u međusobnim utakmicama dva kluba (liga, Kup BiH i Superkup)
 // ---------------------------------------------------------------------------
 
 export type H2HGoal = {
-  comp: "liga" | "kup";
+  comp: "liga" | "kup" | "superkup";
   home: string;
   away: string;
   /** klub koji je postigao gol */
@@ -204,14 +198,25 @@ export const getH2HScorers = createServerFn({ method: "GET" })
     const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
     if (!url || !key || !data.a || !data.b) return [];
 
-    const [liga, kup, current] = await Promise.all([
+    const [liga, kup, current, superkupRaw] = await Promise.all([
       loadGoals(url, key, "season_goals", "home,away,side,player,kind"),
       loadGoals(url, key, "cup_goals", "home,away,side,player,kind"),
       loadGoals(url, key, "match_goals", "home,away,team,player,kind"),
+      fetchAllCached(url, key, "superkup_goals?select=side,player,kind,superkup_matches(home,away)&order=id.asc"),
     ]);
+    // Golovi Superkupa: home/away dolaze iz povezane utakmice
+    const superkup: GoalRow[] = ((superkupRaw ?? []) as Array<GoalRow & { superkup_matches?: { home?: string; away?: string } | null }>).map(
+      (r) => ({
+        player: r.player,
+        kind: r.kind,
+        side: r.side,
+        home: r.superkup_matches?.home ?? null,
+        away: r.superkup_matches?.away ?? null,
+      }),
+    );
 
     const out: H2HGoal[] = [];
-    const feed = (rows: GoalRow[], comp: "liga" | "kup") => {
+    const feed = (rows: GoalRow[], comp: "liga" | "kup" | "superkup") => {
       for (const r of rows) {
         const home = (r.home ?? "").trim();
         const away = (r.away ?? "").trim();
@@ -229,6 +234,7 @@ export const getH2HScorers = createServerFn({ method: "GET" })
     };
     feed(liga, "liga");
     feed(kup, "kup");
+    feed(superkup, "superkup");
     feed(current, "liga");
     return out;
   });
