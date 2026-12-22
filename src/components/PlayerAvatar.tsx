@@ -5,7 +5,7 @@ import { useMembership } from "@/lib/use-membership";
 
 /**
  * Slika igrača lijevo od imena. Bez slike: inicijali. Urednik klikom dodaje ili mijenja sliku.
- * Sa hideEmpty posjetioci igrača bez slike ne vide ništa (urednik i dalje vidi krug za dodavanje slike).
+ * Sa hideEmpty se igrač bez slike ne prikazuje uopće (ni uredniku).
  */
 export function PlayerAvatar({
   name,
@@ -42,7 +42,7 @@ export function PlayerAvatar({
     if (input.current) input.current.value = "";
   }
 
-  if (!url && hideEmpty && !m.isAdmin) return null;
+  if (!url && hideEmpty) return null;
 
   const face = url ? (
     <img src={url} alt={name} loading="lazy" className={`${className} shrink-0 rounded-full bg-muted object-cover`} />
