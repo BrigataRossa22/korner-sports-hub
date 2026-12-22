@@ -137,6 +137,9 @@ function top(counts: Counts, limit = 25): TopRow[] {
   return rows.slice(0, limit);
 }
 
+// Prva sezona koja ulazi u Brojke
+const FIRST_SEASON = "2002-03";
+
 export const getBrojke = createServerFn({ method: "GET" }).handler(async (): Promise<BrojkeData> => {
   const url = process.env["SUPABASE_URL"];
   const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
@@ -224,8 +227,10 @@ export const getBrojke = createServerFn({ method: "GET" }).handler(async (): Pro
   const feed = (rows: Row[], season: string | null) => {
     for (const r of rows) {
       if (!r.player || !r.player.trim()) continue;
-      goalsTotal++;
       const s = season ?? r.season ?? "";
+      // Brojke se vode od sezone 2002-03
+      if (s && s < FIRST_SEASON) continue;
+      goalsTotal++;
       if (s) seasons.add(s);
       const team = teamOf(r);
       if (!isOwn(r.kind)) {
@@ -245,6 +250,7 @@ export const getBrojke = createServerFn({ method: "GET" }).handler(async (): Pro
   for (const a of assistTotals) {
     const n = Number(a.assists ?? 0);
     if (!a.player || !a.player.trim() || !(n > 0)) continue;
+    if (a.season && a.season < FIRST_SEASON) continue;
     bump(assists, a.player, (a.team ?? "").trim(), a.season ?? "", n);
     if (a.season) bump(sub(sAssists, a.season), a.player, (a.team ?? "").trim(), a.season, n);
   }
