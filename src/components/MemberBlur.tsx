@@ -1,4 +1,7 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { useNavigate } from "@tanstack/react-router";
+import { ChevronRight, Lock } from "lucide-react";
 import { useMembership } from "@/lib/use-membership";
 
 /** Od ove godine (sezona 2012-13) posjete i strijelci su otvoreni za sve. */
@@ -16,9 +19,52 @@ export function isFreeSeason(season: string | null | undefined): boolean {
   return Number.isFinite(y) && y >= FREE_FROM_YEAR;
 }
 
+/** Mala kartica koja prati miš (ili dodir) iznad zamućenog sadržaja. */
+function LockTip({ x, y }: { x: number; y: number }) {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setShown(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
+  if (typeof document === "undefined") return null;
+  const w = typeof window !== "undefined" ? window.innerWidth : 1024;
+  const left = Math.min(Math.max(x, 130), w - 130);
+  const below = y < 70; // blizu vrha ekrana kartica ide ispod kursora
+  return createPortal(
+    <div
+      role="tooltip"
+      style={{
+        position: "fixed",
+        left,
+        top: below ? y + 18 : y - 14,
+        transform: `translate(-50%, ${below ? "0" : "-100%"}) scale(${shown ? 1 : 0.96})`,
+        opacity: shown ? 1 : 0,
+        transition: "opacity 140ms ease, transform 140ms ease",
+        pointerEvents: "none",
+        zIndex: 80,
+      }}
+      className="flex items-center gap-2.5 rounded-xl border border-border bg-card px-3 py-2 shadow-xl ring-1 ring-primary/10"
+    >
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+        <Lock className="size-4" strokeWidth={2} />
+      </span>
+      <span className="flex flex-col text-left leading-tight">
+        <span className="whitespace-nowrap text-[13px] font-semibold text-foreground">
+          Otključajte uz Korner članstvo
+        </span>
+        <span className="mt-0.5 flex items-center gap-0.5 whitespace-nowrap text-[11px] font-medium text-primary">
+          Klikni za više <ChevronRight className="size-3" />
+        </span>
+      </span>
+    </div>,
+    document.body,
+  );
+}
+
 /**
  * Sadržaj samo za Korner članove i admine.
  * Ostali vide mutan izmišljeni tekst ("fake"); pravi sadržaj se uopće ne šalje u prikaz.
+ * Kad miš pređe preko mutnog dijela (ili ga dodirnu na telefonu), iskoči poruka o članstvu.
  */
 export function Gate({
   children,
@@ -31,15 +77,48 @@ export function Gate({
   free?: boolean;
 }) {
   const m = useMembership();
+  const navigate = useNavigate();
+  const [tip, setTip] = useState<{ x: number; y: number } | null>(null);
+  const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (hideTimer.current) clearTimeout(hideTimer.current);
+    },
+    [],
+  );
+
   if (free || m.hasAccess) return <>{children}</>;
+
   return (
-    <span
-      aria-hidden="true"
-      title="Otključajte uz Korner članstvo"
-      className="inline-block cursor-help select-none blur-[5px]"
-    >
-      {fake}
-    </span>
+    <>
+      <span
+        aria-hidden="true"
+        className="inline-block cursor-pointer select-none blur-[5px]"
+        onPointerEnter={(e) => {
+          if (e.pointerType !== "touch") setTip({ x: e.clientX, y: e.clientY });
+        }}
+        onPointerMove={(e) => {
+          if (e.pointerType !== "touch") setTip({ x: e.clientX, y: e.clientY });
+        }}
+        onPointerLeave={() => setTip(null)}
+        onClick={(e) => {
+          // Na dodir: prvi dodir pokaže poruku, drugi vodi na članstvo
+          const touch = (e.nativeEvent as PointerEvent).pointerType === "touch";
+          if (touch && !tip) {
+            setTip({ x: e.clientX, y: e.clientY });
+            if (hideTimer.current) clearTimeout(hideTimer.current);
+            hideTimer.current = setTimeout(() => setTip(null), 3000);
+            return;
+          }
+          setTip(null);
+          void navigate({ to: "/clanstvo" });
+        }}
+      >
+        {fake}
+      </span>
+      {tip && <LockTip x={tip.x} y={tip.y} />}
+    </>
   );
 }
 
