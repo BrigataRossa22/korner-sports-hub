@@ -108,15 +108,8 @@ function matchLabel(f: Final, m: SuperkupMatch) {
 
 function KornerSpinner() {
   return (
-    <div className="flex flex-col items-center gap-3 py-6" role="status" aria-label="Učitavanje">
-      <div className="relative size-14">
-        <span className="absolute inset-0 rounded-full border-4 border-primary/15" />
-        <span className="absolute inset-0 animate-spin rounded-full border-4 border-transparent border-t-primary" />
-        <span className="absolute inset-2 flex items-center justify-center rounded-full bg-primary font-display text-lg font-bold text-primary-foreground">
-          K
-        </span>
-      </div>
-      <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Učitavanje</span>
+    <div className="flex justify-center py-6" role="status" aria-label="Učitavanje">
+      <img src="/korner-logo.png" alt="" className="size-14 animate-spin rounded-full" />
     </div>
   );
 }
