@@ -23,7 +23,7 @@ export const Route = createFileRoute("/igrac/$name")({
 });
 
 // Isti klub pod više naziva ("HŠK Zrinjski", "Zrinjski Mostar") ispiši jednom, potpunijim imenom
-function mergeTeams(teams: Iterable<string>): string {
+function mergeTeams(teams: Iterable<string>): string[] {
   const groups: string[][] = [];
   for (const t of teams) {
     const g = groups.find((x) => x.some((y) => sameClub(y, t)));
@@ -35,9 +35,8 @@ function mergeTeams(teams: Iterable<string>): string {
       const best = [...g].sort(
         (a, b) => normClub(b).length - normClub(a).length || a.length - b.length,
       )[0]!;
-      return displayClub(best);
-    })
-    .join(", ");
+      return best;
+    });
 }
 
 type Info = {
@@ -446,7 +445,21 @@ function Igrac() {
                         }`}
                       >
                         <td className="whitespace-nowrap px-3 py-2.5 font-semibold text-primary">{season}</td>
-                        <td className="px-2 py-2.5 text-muted-foreground">{mergeTeams(e.teams)}</td>
+                        <td className="px-2 py-2.5 text-muted-foreground">
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                            {mergeTeams(e.teams).map((t) => {
+                              const src = crestFor(t);
+                              return (
+                                <span key={t} className="inline-flex items-center gap-2">
+                                  {src && (
+                                    <img src={src} alt="" className="size-5 shrink-0 object-contain" loading="lazy" />
+                                  )}
+                                  {displayClub(t)}
+                                </span>
+                              );
+                            })}
+                          </div>
+                        </td>
                         <td className="px-3 py-2.5 text-right text-base font-bold">{e.goals.length}</td>
                         <td className="px-2 py-2.5">
                           <ChevronDown
