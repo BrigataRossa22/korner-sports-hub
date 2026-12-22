@@ -49,9 +49,16 @@ function TopTable({
           <tbody>
             {rows.map((r, i) => {
               const rank = i + 1;
-              // Grb kluba: u sezoni klub iz te sezone, u ukupnom prikazu posljednji klub igrača
-              const club = r.clubs[r.clubs.length - 1] ?? "";
-              const crest = club ? crestFor(club) : null;
+              // Grbovi svih klubova igrača (u sezoni samo klubovi iz te sezone), bez ponavljanja
+              const seen = new Set<string>();
+              const crests: { club: string; crest: string }[] = [];
+              for (const club of r.clubs) {
+                const c = crestFor(club);
+                if (c && !seen.has(c)) {
+                  seen.add(c);
+                  crests.push({ club, crest: c });
+                }
+              }
               return (
                 <tr key={`${r.name}-${i}`} className="border-b border-border/70 last:border-0 even:bg-surface/50">
                   <td className={`px-3 py-2.5 text-center font-semibold ${rank <= 3 ? "text-primary" : ""}`}>
@@ -60,8 +67,12 @@ function TopTable({
                   <td className="px-2 py-2.5">
                     <span className="flex items-center gap-3">
                       {photos && <PlayerAvatar name={r.name} />}
-                      {crest ? (
-                        <img src={crest} alt="" title={club} className="size-6 shrink-0 object-contain" />
+                      {crests.length > 0 ? (
+                        <span className="flex shrink-0 items-center gap-1">
+                          {crests.map((c) => (
+                            <img key={c.crest} src={c.crest} alt="" title={c.club} className="size-6 shrink-0 object-contain" />
+                          ))}
+                        </span>
                       ) : (
                         <span className="size-6 shrink-0" />
                       )}
