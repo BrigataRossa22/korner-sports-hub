@@ -49,13 +49,13 @@ const BENEFITS = [
 const STEPS = [
   {
     icon: CreditCard,
-    title: "Uplati članarinu",
-    text: "Plati jednokratno preko Patreona ili uplatom na račun ispod. Uplati samo jednom, članstvo ne istječe.",
+    title: "Plati preko Patreona",
+    text: "Plati jednokratno karticom preko Patreona. Plaćaš samo jednom, članstvo ne istječe.",
   },
   {
     icon: Send,
     title: "Pošalji nam email",
-    text: "Pošalji nam email s kojim želiš da se prijavljuješ (i potvrdu o uplati ako si platio na račun), na Instagram (korner_bih) ili na naš email.",
+    text: "Pošalji nam email s kojim želiš da se prijavljuješ, na Instagram (korner_bih) ili na naš email.",
   },
   {
     icon: KeyRound,
@@ -152,7 +152,7 @@ function Clanstvo() {
       {/* Podaci za uplatu */}
       <section className="mt-12">
         <h2 className="border-b-2 border-primary pb-1.5 font-display text-2xl uppercase">
-          Podaci za uplatu
+          Plaćanje
         </h2>
         {PATREON_URL && (
           <div className="mt-5 flex flex-col gap-4 rounded-xl border border-primary/30 bg-primary/5 p-5 sm:flex-row sm:items-center sm:justify-between">
@@ -191,7 +191,7 @@ function Clanstvo() {
           )
         )}
         <p className="mt-3 text-sm text-muted-foreground">
-          Nakon uplate pošalji potvrdu da ti što prije napravimo profil.
+          Nakon kupovine pošalji nam email s kojim se želiš prijavljivati, da ti što prije napravimo profil.
         </p>
       </section>
 
