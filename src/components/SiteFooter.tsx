@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { contentOptions } from "@/lib/content";
 import { useHydrated } from "@/lib/use-hydrated";
 
-const CONTACT_EMAIL = "kornerbih@outlook.com";
+const CONTACT_EMAIL = "kornerbih20@gmail.com";
 
 // Svi linkovi u podnožju imaju isti izgled: bez podvlačenja, na hover pozelene
 const LINK = "transition-colors hover:text-primary";
@@ -63,6 +63,11 @@ export function SiteFooter() {
             <li>
               <Link to="/kontakt" className={LINK}>
                 Kontakt
+              </Link>
+            </li>
+            <li>
+              <Link to="/clanstvo" className={`${LINK} font-semibold text-primary`}>
+                Postani član
               </Link>
             </li>
           </ul>
