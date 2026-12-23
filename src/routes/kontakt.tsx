@@ -4,7 +4,7 @@ import { ArrowUpRight, Mail, Megaphone, Newspaper, Send, Users } from "lucide-re
 import { LoadError } from "@/components/RouteFallbacks";
 import { getPublicContent } from "@/lib/content.functions";
 
-const EMAIL = "kornerbih@outlook.com";
+const EMAIL = "kornerbih20@gmail.com";
 
 export const Route = createFileRoute("/kontakt")({
   loader: () => getPublicContent(),
@@ -19,7 +19,7 @@ export const Route = createFileRoute("/kontakt")({
       { property: "og:title", content: "Kontakt — Korner BiH" },
       {
         property: "og:description",
-        content: "Za saradnju, oglašavanje, vijesti i ispravke javite nam se na kornerbih@outlook.com.",
+        content: "Za saradnju, oglašavanje, vijesti i ispravke javite nam se na kornerbih20@gmail.com.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
