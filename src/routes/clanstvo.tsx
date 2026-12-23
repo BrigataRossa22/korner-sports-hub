@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Check, Copy, CreditCard, KeyRound, Mail, Send, Sparkles } from "lucide-react";
+import { Check, Copy, CreditCard, ExternalLink, KeyRound, Mail, Send, Sparkles } from "lucide-react";
 import { LoadError } from "@/components/RouteFallbacks";
 import { openMemberLogin } from "@/components/MemberLock";
 
@@ -12,10 +12,12 @@ const RECIPIENT = ""; // npr. "Ime i prezime ili naziv udruženja"
 const BANK = ""; // npr. "Raiffeisen Bank"
 const ACCOUNT = ""; // broj računa ili IBAN
 const NOTE = ""; // npr. "Korner članstvo + tvoj email"
+// Link do proizvoda na Patreonu (ostavi "" ako ne želiš dugme)
+const PATREON_URL = "https://www.patreon.com/KornerBiH2/posts/korner-clanstvo-179165527";
 // ---------------------------------------------------------------------------
 
 const INSTAGRAM = "https://www.instagram.com/korner_bih/";
-const EMAIL = "kornerbih@outlook.com";
+const EMAIL = "kornerbih20@gmail.com";
 
 export const Route = createFileRoute("/clanstvo")({
   head: () => ({
@@ -48,12 +50,12 @@ const STEPS = [
   {
     icon: CreditCard,
     title: "Uplati članarinu",
-    text: "Uplati na račun naveden ispod. U svrhu uplate upiši email s kojim želiš da se prijavljuješ.",
+    text: "Plati jednokratno preko Patreona ili uplatom na račun ispod. Uplati samo jednom, članstvo ne istječe.",
   },
   {
     icon: Send,
-    title: "Pošalji nam potvrdu",
-    text: "Pošalji potvrdu o uplati na Instagram (korner_bih) ili na naš email.",
+    title: "Pošalji nam email",
+    text: "Pošalji nam email s kojim želiš da se prijavljuješ (i potvrdu o uplati ako si platio na račun), na Instagram (korner_bih) ili na naš email.",
   },
   {
     icon: KeyRound,
@@ -93,7 +95,8 @@ function CopyRow({ label, value, copy }: { label: string; value: string; copy?: 
 }
 
 function Clanstvo() {
-  const hasPayment = Boolean(PRICE || RECIPIENT || BANK || ACCOUNT || NOTE);
+  const hasBank = Boolean(RECIPIENT || BANK || ACCOUNT || NOTE);
+  const hasPayment = Boolean(PRICE || hasBank);
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 sm:py-12">
@@ -151,7 +154,26 @@ function Clanstvo() {
         <h2 className="border-b-2 border-primary pb-1.5 font-display text-2xl uppercase">
           Podaci za uplatu
         </h2>
-        {hasPayment ? (
+        {PATREON_URL && (
+          <div className="mt-5 flex flex-col gap-4 rounded-xl border border-primary/30 bg-primary/5 p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="font-semibold">Plati karticom preko Patreona</p>
+              <p className="mt-1 text-sm text-foreground/80">
+                Jednokratno plaćanje, {PRICE || "20 KM"}. Poslije kupovine javi nam email s kojim se
+                želiš prijavljivati.
+              </p>
+            </div>
+            <a
+              href={PATREON_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-md bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90"
+            >
+              Plati preko Patreona <ExternalLink className="size-4" />
+            </a>
+          </div>
+        )}
+        {hasBank ? (
           <div className="mt-5 overflow-hidden rounded-xl border border-border bg-card">
             <CopyRow label="Cijena članstva" value={PRICE} />
             <CopyRow label="Primalac" value={RECIPIENT} copy />
@@ -160,10 +182,13 @@ function Clanstvo() {
             <CopyRow label="Svrha uplate" value={NOTE} copy />
           </div>
         ) : (
-          <p className="mt-5 rounded-xl border border-dashed border-border p-5 text-sm text-muted-foreground">
-            Podaci za uplatu uskoro. Do tada nam se javi na Instagramu ili emailom, pa ćemo ti sve
-            poslati.
-          </p>
+          !PATREON_URL &&
+          !hasPayment && (
+            <p className="mt-5 rounded-xl border border-dashed border-border p-5 text-sm text-muted-foreground">
+              Podaci za uplatu uskoro. Do tada nam se javi na Instagramu ili emailom, pa ćemo ti sve
+              poslati.
+            </p>
+          )
         )}
         <p className="mt-3 text-sm text-muted-foreground">
           Nakon uplate pošalji potvrdu da ti što prije napravimo profil.
