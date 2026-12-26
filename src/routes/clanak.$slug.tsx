@@ -75,6 +75,12 @@ function parseScorers(block: string): { season: string; club: string } | null {
 
 function Clanak() {
   const { content, article } = Route.useLoaderData();
+  // Potpis glavne fotografije se čuva kao red u tekstu: [[foto:Foto: Klix]] (ne prikazuje se kao paragraf)
+  const photoCredit =
+    article.body
+      .map((b) => b.trim().match(/^\[\[foto:([^\]]*)\]\]$/)?.[1]?.trim())
+      .find((c) => c) || "Foto: Korner BiH";
+  const bodyBlocks = article.body.filter((b) => !/^\[\[foto:[^\]]*\]\]$/.test(b.trim()));
   const live = useComments(article.slug);
   const related = content.articles
     .filter((a) => a.category === article.category && a.slug !== article.slug)
@@ -110,12 +116,12 @@ function Clanak() {
                 alt={article.title}
                 className="aspect-[16/9] w-full rounded-md object-cover"
               />
-              <figcaption className="mt-2 text-xs text-muted-foreground">Foto: Korner BiH</figcaption>
+              <figcaption className="mt-2 text-xs text-muted-foreground">{photoCredit}</figcaption>
             </figure>
           )}
 
           <div className="mt-6 space-y-4">
-            {article.body.map((paragraph, index) => {
+            {bodyBlocks.map((paragraph, index) => {
               const img = parseImage(paragraph);
               if (img) {
                 return (
