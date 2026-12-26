@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { ArrowDown, ArrowUp, ImagePlus, Plus, Trash2, Upload, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Bold, Heading2, ImagePlus, Plus, Trash2, Upload, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -47,6 +47,9 @@ function makeImage(path: string, caption: string): string {
   return `[[slika:${path}${clean ? `|${clean}` : ""}]]`;
 }
 
+/** Zvjezdice oko teksta = debelo (**tekst**), red koji počinje sa "## " = velika rubrika */
+const HEADING = "## ";
+
 export function ArticleEditor({ initial = null }: { initial?: AdminArticle | null }) {
   const navigate = useNavigate();
   const save = useServerFn(saveManagedArticle);
@@ -71,6 +74,43 @@ export function ArticleEditor({ initial = null }: { initial?: AdminArticle | nul
   const bodyFileRef = useRef<HTMLInputElement>(null);
   const insertAfter = useRef<number | null>(null);
   const [bodyUploading, setBodyUploading] = useState(false);
+  const areaRefs = useRef<Record<number, HTMLTextAreaElement | null>>({});
+
+  function updateParagraph(index: number, value: string, selStart?: number, selEnd?: number) {
+    setBody((prev) => prev.map((p, i) => (i === index ? value : p)));
+    if (selStart !== undefined) {
+      setTimeout(() => {
+        const el = areaRefs.current[index];
+        if (el) {
+          el.focus();
+          el.setSelectionRange(selStart, selEnd ?? selStart);
+        }
+      }, 0);
+    }
+  }
+
+  // Debelo: označeni tekst se okruži sa ** (ponovni klik skida debljinu)
+  function toggleBold(index: number) {
+    const el = areaRefs.current[index];
+    const text = body[index] ?? "";
+    const a = el?.selectionStart ?? text.length;
+    const b = el?.selectionEnd ?? text.length;
+    const sel = text.slice(a, b);
+    if (sel.length >= 4 && sel.startsWith("**") && sel.endsWith("**")) {
+      const inner = sel.slice(2, -2);
+      updateParagraph(index, text.slice(0, a) + inner + text.slice(b), a, a + inner.length);
+    } else if (text.slice(a - 2, a) === "**" && text.slice(b, b + 2) === "**" && a !== b) {
+      updateParagraph(index, text.slice(0, a - 2) + sel + text.slice(b + 2), a - 2, b - 2);
+    } else {
+      updateParagraph(index, text.slice(0, a) + "**" + sel + "**" + text.slice(b), a + 2, b + 2);
+    }
+  }
+
+  // Velika rubrika: cijeli paragraf postaje naslov (ponovni klik ga vraća u običan tekst)
+  function toggleHeading(index: number) {
+    const text = body[index] ?? "";
+    updateParagraph(index, text.startsWith(HEADING) ? text.slice(HEADING.length) : HEADING + text);
+  }
 
   async function readBase64(file: File): Promise<string> {
     return new Promise<string>((resolve, reject) => {
@@ -259,14 +299,46 @@ export function ArticleEditor({ initial = null }: { initial?: AdminArticle | nul
                       />
                     </div>
                   ) : (
-                    <Textarea
-                      rows={4}
-                      value={paragraph}
-                      onChange={(e) =>
-                        setBody((prev) => prev.map((p, i) => (i === index ? e.target.value : p)))
-                      }
-                      placeholder="Paragraf..."
-                    />
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex items-center gap-1">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="h-7 gap-1 px-2 font-bold"
+                          title="Debelo (Ctrl+B): označi tekst pa klikni"
+                          onClick={() => toggleBold(index)}
+                        >
+                          <Bold className="size-3.5" /> B
+                        </Button>
+                        <Button
+                          type="button"
+                          variant={paragraph.startsWith(HEADING) ? "default" : "outline"}
+                          size="sm"
+                          className="h-7 gap-1 px-2"
+                          title="Velika rubrika (naslov u tekstu)"
+                          onClick={() => toggleHeading(index)}
+                        >
+                          <Heading2 className="size-3.5" /> Rubrika
+                        </Button>
+                      </div>
+                      <Textarea
+                        ref={(el) => {
+                          areaRefs.current[index] = el;
+                        }}
+                        rows={paragraph.startsWith(HEADING) ? 2 : 4}
+                        className={paragraph.startsWith(HEADING) ? "text-lg font-bold" : ""}
+                        value={paragraph}
+                        onKeyDown={(e) => {
+                          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b") {
+                            e.preventDefault();
+                            toggleBold(index);
+                          }
+                        }}
+                        onChange={(e) => updateParagraph(index, e.target.value)}
+                        placeholder="Paragraf..."
+                      />
+                    </div>
                   )}
                   <div className="flex shrink-0 flex-col gap-1">
                     <Button
