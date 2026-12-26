@@ -71,7 +71,12 @@ export function ArticleEditor({ initial = null }: { initial?: AdminArticle | nul
   const [slug, setSlug] = useState(initial?.slug ?? "");
   const [kicker, setKicker] = useState(initial?.kicker ?? "");
   const [lead, setLead] = useState(initial?.lead ?? "");
-  const [body, setBody] = useState<string[]>(initial?.body?.length ? initial.body : [""]);
+  const FOTO_RE = /^\[\[foto:([^\]]*)\]\]$/;
+  const [photoCredit, setPhotoCredit] = useState(
+    (initial?.body ?? []).map((b) => b.trim().match(FOTO_RE)?.[1]?.trim()).find((c) => c) ?? "",
+  );
+  const initialBody = (initial?.body ?? []).filter((b) => !FOTO_RE.test(b.trim()));
+  const [body, setBody] = useState<string[]>(initialBody.length ? initialBody : [""]);
   const [category, setCategory] = useState<Category>(initial?.category ?? "fudbal");
   const [author, setAuthor] = useState(initial?.author ?? "Korner redakcija");
   const [comments, setComments] = useState(String(initial?.comments ?? 0));
@@ -206,7 +211,9 @@ export function ArticleEditor({ initial = null }: { initial?: AdminArticle | nul
           title,
           kicker,
           lead,
-          body,
+          body: photoCredit.trim()
+            ? [`[[foto:${photoCredit.replace(/[\[\]]/g, " ").trim()}]]`, ...body]
+            : body,
           category,
           imagePath,
           author,
@@ -496,6 +503,13 @@ export function ArticleEditor({ initial = null }: { initial?: AdminArticle | nul
 
           <div className="space-y-3 rounded-lg border border-border bg-card p-5">
             <Label>Fotografija</Label>
+            <div className="space-y-1">
+              <Input
+                value={photoCredit}
+                onChange={(e) => setPhotoCredit(e.target.value)}
+                placeholder="Potpis, npr. Foto: Klix (prazno = Foto: Korner BiH)"
+              />
+            </div>
             {imagePath ? (
               <div className="relative">
                 <img
