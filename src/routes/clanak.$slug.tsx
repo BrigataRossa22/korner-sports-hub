@@ -1,5 +1,6 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { ArticleCard, ArticleRow, timeAgo } from "@/components/ArticleCard";
+import { ClubScorers } from "@/components/ClubScorers";
 import { Comments } from "@/components/Comments";
 import { SaveButton } from "@/components/SaveButton";
 import { Sidebar } from "@/components/Sidebar";
@@ -66,6 +67,12 @@ function renderRich(text: string) {
   );
 }
 
+/** Strijelci iz Kornera se u tekstu čuvaju kao poseban red: [[strijelci:2026-27|Sarajevo]] */
+function parseScorers(block: string): { season: string; club: string } | null {
+  const m = block.trim().match(/^\[\[strijelci:([^\]|]+)\|([^\]]+)\]\]$/);
+  return m ? { season: (m[1] ?? "").trim(), club: (m[2] ?? "").trim() } : null;
+}
+
 function Clanak() {
   const { content, article } = Route.useLoaderData();
   const live = useComments(article.slug);
@@ -126,6 +133,10 @@ function Clanak() {
                     )}
                   </figure>
                 );
+              }
+              const sc = parseScorers(paragraph);
+              if (sc) {
+                return <ClubScorers key={`${article.slug}-${index}`} season={sc.season} club={sc.club} />;
               }
               if (paragraph.startsWith("## ")) {
                 return (
