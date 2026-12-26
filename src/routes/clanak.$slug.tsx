@@ -53,6 +53,19 @@ function parseImage(block: string): { path: string; caption: string } | null {
   return m ? { path: m[1] ?? "", caption: (m[2] ?? "").trim() } : null;
 }
 
+/** **tekst** = debelo */
+function renderRich(text: string) {
+  return text.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
+    part.length > 4 && part.startsWith("**") && part.endsWith("**") ? (
+      <strong key={i} className="font-bold text-foreground">
+        {part.slice(2, -2)}
+      </strong>
+    ) : (
+      part
+    ),
+  );
+}
+
 function Clanak() {
   const { content, article } = Route.useLoaderData();
   const live = useComments(article.slug);
@@ -114,12 +127,22 @@ function Clanak() {
                   </figure>
                 );
               }
+              if (paragraph.startsWith("## ")) {
+                return (
+                  <h2
+                    key={`${article.slug}-${index}`}
+                    className="mt-8 border-l-4 border-primary pl-3 font-display text-2xl font-bold uppercase tracking-wide text-foreground sm:text-3xl"
+                  >
+                    {renderRich(paragraph.slice(3))}
+                  </h2>
+                );
+              }
               return (
                 <p
                   key={`${article.slug}-${index}`}
                   className="text-[1.05rem] leading-relaxed text-foreground/90"
                 >
-                  {paragraph}
+                  {renderRich(paragraph)}
                 </p>
               );
             })}
