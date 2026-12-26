@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronDown } from "lucide-react";
 import { ClubPrvaLiga } from "@/components/ClubPrvaLiga";
 import { ClubTopScorers } from "@/components/ClubTopScorers";
+import { ArticleRow } from "@/components/ArticleCard";
 import { LoadError } from "@/components/RouteFallbacks";
 import { TableSkeleton } from "@/components/TableSkeleton";
 import { getClubDetail } from "@/lib/clubdetail.functions";
@@ -12,7 +13,8 @@ import { getClubPrva } from "@/lib/clubprva.functions";
 import { getClubInfo } from "@/lib/clubinfo.functions";
 import { getCupMatches, type CupMatch } from "@/lib/cupmatches.functions";
 import { getEuroMatches } from "@/lib/euromatches.functions";
-import { displayClub, sameClub } from "@/lib/club-match";
+import { displayClub, normClub, sameClub } from "@/lib/club-match";
+import { getPublicContent } from "@/lib/content.functions";
 import { useCrest } from "@/lib/use-crest";
 import { useClubCrest } from "@/lib/use-club-crest";
 import { useOpponentCrests } from "@/lib/use-opponent-crest";
@@ -244,6 +246,20 @@ function Klub() {
     queryKey: ["cup-matches"],
     queryFn: () => getCupMatches(),
   });
+
+  // Vijesti o klubu: oznaka iznad naslova (kicker) je klub, ili je ime kluba u naslovu
+  const [allNews, setAllNews] = useState(false);
+  const { data: newsContent } = useQuery({
+    queryKey: ["korner-content"],
+    queryFn: () => getPublicContent(),
+  });
+  const clubKey = normClub(name);
+  const clubNews = (newsContent?.articles ?? [])
+    .filter((a) => {
+      if (a.kicker && a.kicker.split(/[·|\/,-]/).some((part) => sameClub(part.trim(), name))) return true;
+      return clubKey.length >= 4 && ` ${normClub(a.title)} `.includes(` ${clubKey} `);
+    })
+    .sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""));
 
   const crest = clubCrest(name) || crestFor(name);
 
@@ -672,6 +688,31 @@ function Klub() {
       ),
     });
   }
+  mobileItems.push({
+    id: "vijesti",
+    label: "Vijesti",
+    body:
+      clubNews.length === 0 ? (
+        <p className="px-4 py-5 text-sm text-muted-foreground">Za ovaj klub još nema vijesti.</p>
+      ) : (
+        <div className="px-4 pb-3 pt-1">
+          {(allNews ? clubNews : clubNews.slice(0, 3)).map((a) => (
+            <ArticleRow key={a.id} article={a} />
+          ))}
+          {clubNews.length > 3 && (
+            <div className="flex justify-end border-t border-border pt-3">
+              <button
+                type="button"
+                onClick={() => setAllNews((v) => !v)}
+                className="text-xs font-semibold uppercase tracking-wide text-primary hover:underline"
+              >
+                {allNews ? "Prikaži manje" : `Sve vijesti (${clubNews.length}) →`}
+              </button>
+            </div>
+          )}
+        </div>
+      ),
+  });
 
   // Dok se učitava klub: skeleton umjesto praznog ekrana
   if (detailLoading || historyLoading || infoLoading) {
