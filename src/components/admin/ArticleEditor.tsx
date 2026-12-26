@@ -50,6 +50,17 @@ function makeImage(path: string, caption: string): string {
 /** Zvjezdice oko teksta = debelo (**tekst**), red koji počinje sa "## " = velika rubrika */
 const HEADING = "## ";
 
+/** Strijelci kluba iz Kornera: [[strijelci:sezona|klub]] */
+function parseScorers(block: string): { season: string; club: string } | null {
+  const m = block.trim().match(/^\[\[strijelci:([^\]|]*)\|([^\]]*)\]\]$/);
+  return m ? { season: (m[1] ?? "").trim(), club: (m[2] ?? "").trim() } : null;
+}
+
+function makeScorers(season: string, club: string): string {
+  const clean = (v: string) => v.replace(/[\[\]|]/g, " ");
+  return `[[strijelci:${clean(season)}|${clean(club)}]]`;
+}
+
 export function ArticleEditor({ initial = null }: { initial?: AdminArticle | null }) {
   const navigate = useNavigate();
   const save = useServerFn(saveManagedArticle);
@@ -279,9 +290,28 @@ export function ArticleEditor({ initial = null }: { initial?: AdminArticle | nul
             <Label>Sadržaj</Label>
             {body.map((paragraph, index) => {
               const img = parseImage(paragraph);
+              const sc = parseScorers(paragraph);
               return (
                 <div key={index} className="flex gap-2">
-                  {img ? (
+                  {sc ? (
+                    <div className="min-w-0 flex-1 space-y-2 rounded-md border border-primary/40 bg-primary/5 p-3">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-primary">
+                        Strijelci iz Kornera (pojavljuju se automatski u vijesti)
+                      </p>
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        <Input
+                          value={sc.club}
+                          onChange={(e) => updateParagraph(index, makeScorers(sc.season, e.target.value))}
+                          placeholder="Klub, npr. Sarajevo"
+                        />
+                        <Input
+                          value={sc.season}
+                          onChange={(e) => updateParagraph(index, makeScorers(e.target.value, sc.club))}
+                          placeholder="Sezona, npr. 2026-27"
+                        />
+                      </div>
+                    </div>
+                  ) : img ? (
                     <div className="min-w-0 flex-1 space-y-2 rounded-md border border-border p-2">
                       <img
                         src={`/api/public/slike/${img.path}`}
@@ -402,6 +432,14 @@ export function ArticleEditor({ initial = null }: { initial?: AdminArticle | nul
                 onClick={() => setBody((prev) => [...prev, ""])}
               >
                 <Plus className="size-4" /> Dodaj paragraf
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setBody((prev) => [...prev, makeScorers("2026-27", "")])}
+              >
+                <Plus className="size-4" /> Dodaj strijelce kluba
               </Button>
               <Button
                 type="button"
