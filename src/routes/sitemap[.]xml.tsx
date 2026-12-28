@@ -28,6 +28,8 @@ const STATIC_PATHS = [
   "/o-nama",
   "/kontakt",
   "/clanstvo",
+  "/oglasavanje",
+  "/privatnost",
 ];
 
 function esc(s: string) {
