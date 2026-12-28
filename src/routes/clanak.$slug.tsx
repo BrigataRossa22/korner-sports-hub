@@ -41,7 +41,29 @@ export const Route = createFileRoute("/clanak/$slug")({
         { name: "twitter:image", content: article.imageAbs },
       );
     }
-    return { meta };
+    meta.push({ property: "og:url", content: `https://www.kornerbih.com/clanak/${article.slug}` });
+    const jsonLd = {
+      "@context": "https://schema.org",
+      "@type": "NewsArticle",
+      headline: article.title.slice(0, 110),
+      description,
+      datePublished: article.publishedAt,
+      dateModified: article.publishedAt,
+      inLanguage: "bs",
+      author: { "@type": "Organization", name: article.author || "Korner BiH" },
+      publisher: {
+        "@type": "Organization",
+        name: "Korner BiH",
+        logo: { "@type": "ImageObject", url: "https://www.kornerbih.com/korner-logo.png" },
+      },
+      mainEntityOfPage: `https://www.kornerbih.com/clanak/${article.slug}`,
+      ...(article.imageAbs ? { image: [article.imageAbs] } : {}),
+    };
+    return {
+      meta,
+      links: [{ rel: "canonical", href: `https://www.kornerbih.com/clanak/${article.slug}` }],
+      scripts: [{ type: "application/ld+json", children: JSON.stringify(jsonLd) }],
+    };
   },
   errorComponent: LoadError,
   notFoundComponent: ArticleMissing,
