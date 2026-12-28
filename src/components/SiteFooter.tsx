@@ -108,6 +108,14 @@ export function SiteFooter() {
         <div className="py-4 text-center text-xs text-ink-foreground/50">
           © {new Date().getFullYear()} Korner BiH. Sva prava zadržana.
           <span className="mx-2">·</span>
+          <Link to="/oglasavanje" className="transition-colors hover:text-primary">
+            Oglašavanje
+          </Link>
+          <span className="mx-2">·</span>
+          <Link to="/privatnost" className="transition-colors hover:text-primary">
+            Privatnost
+          </Link>
+          <span className="mx-2">·</span>
           <Link to="/auth" className="transition-colors hover:text-primary">
             Prijava za urednike
           </Link>
