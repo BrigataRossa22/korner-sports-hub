@@ -48,7 +48,7 @@ export function CookieConsent() {
       <p className="text-sm leading-relaxed text-foreground/90">
         Koristimo kolačiće za mjerenje posjeta i prikaz oglasa. Možeš ih prihvatiti ili ostaviti samo
         nužne.{" "}
-        <Link to="/o-nama" className="text-primary underline">
+        <Link to="/privatnost" className="text-primary underline">
           Više
         </Link>
       </p>
