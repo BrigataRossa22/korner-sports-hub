@@ -30,6 +30,8 @@ const THEME_SCRIPT = `(function(){try{var t=localStorage.getItem('theme');var d=
 const SITE_URL = "https://www.kornerbih.com";
 const GA_ID = (import.meta.env["VITE_GA_ID"] as string | undefined)?.trim() ?? "";
 const ADS_ID = (import.meta.env["VITE_ADS_ID"] as string | undefined)?.trim() ?? "";
+// AdSense (zarada od reklama na sajtu): ca-pub-XXXXXXXXXXXXXXXX
+const ADSENSE_ID = (import.meta.env["VITE_ADSENSE_ID"] as string | undefined)?.trim() ?? "";
 
 const GTAG_SCRIPT = `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}
 gtag('consent','default',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',wait_for_update:500});
@@ -130,6 +132,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "author", content: "Korner BiH" },
       { property: "og:type", content: "website" },
       { property: "og:site_name", content: "Korner BiH" },
+      ...(ADSENSE_ID ? [{ name: "google-adsense-account", content: ADSENSE_ID }] : []),
       { property: "og:locale", content: "bs_BA" },
       { property: "og:image", content: `${SITE_URL}/korner-logo.png` },
       { name: "twitter:card", content: "summary_large_image" },
@@ -150,6 +153,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     scripts: [
       { children: THEME_SCRIPT },
       { type: "application/ld+json", children: SITE_JSONLD },
+      ...(ADSENSE_ID
+        ? [
+            {
+              src: `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_ID}`,
+              async: true,
+              crossOrigin: "anonymous" as const,
+            },
+          ]
+        : []),
       ...(GA_ID || ADS_ID
         ? [
             { src: `https://www.googletagmanager.com/gtag/js?id=${GA_ID || ADS_ID}`, async: true },
@@ -222,7 +234,7 @@ function RootComponent() {
           )}
         </main>
         {!bare && <SiteFooter />}
-        {!bare && (GA_ID || ADS_ID) && <CookieConsent />}
+        {!bare && (GA_ID || ADS_ID || ADSENSE_ID) && <CookieConsent />}
       </div>
     </QueryClientProvider>
   );
