@@ -66,6 +66,22 @@ export const Route = createFileRoute("/sitemap.xml")({
           }
         }
 
+        if (base && key) {
+          try {
+            const res = await fetch(`${base}/rest/v1/clubs?select=name&limit=1000`, {
+              headers: { apikey: key },
+            });
+            if (res.ok) {
+              const rows = (await res.json()) as { name: string }[];
+              for (const r of rows) {
+                if (r.name) urls.push({ loc: `${origin}/klub/${encodeURIComponent(r.name)}` });
+              }
+            }
+          } catch (e) {
+            console.error("Sitemap: ne mogu da učitam klubove", e);
+          }
+        }
+
         const body =
           `<?xml version="1.0" encoding="UTF-8"?>\n` +
           `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
