@@ -182,8 +182,10 @@ export function ArticleFeedItem({ article }: { article: ArticleDTO }) {
         params={{ slug: article.slug }}
         className="flex gap-4"
       >
-        <div className="w-32 shrink-0 overflow-hidden rounded-lg bg-muted sm:w-52">
-          <Thumb article={article} className="aspect-[3/2] w-full" />
+        <div className="relative w-32 shrink-0 self-stretch overflow-hidden rounded-lg bg-muted sm:w-52">
+          {/* razmak daje minimalnu visinu 3:2, a slika uvijek ispuni cijeli okvir */}
+          <div className="aspect-[3/2] w-full" aria-hidden="true" />
+          <Thumb article={article} className="absolute inset-0 size-full" />
         </div>
         <div className="min-w-0 flex-1">
           <p className="kicker">{article.kicker}</p>
