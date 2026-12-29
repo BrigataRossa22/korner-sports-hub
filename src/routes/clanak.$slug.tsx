@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { ArticleCard, ArticleRow, timeAgo } from "@/components/ArticleCard";
 import { ClubScorers } from "@/components/ClubScorers";
@@ -76,15 +77,43 @@ function parseImage(block: string): { path: string; caption: string } | null {
   return m ? { path: m[1] ?? "", caption: (m[2] ?? "").trim() } : null;
 }
 
-/** **tekst** = debelo */
+/** Linkovi: [tekst](https://...) ili goli https://... u tekstu postaju klikabilni */
+function renderLinks(text: string, keyBase: string) {
+  const re = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<]+[^\s<.,;:!?)\]"'])/g;
+  const out: ReactNode[] = [];
+  let last = 0;
+  let m: RegExpExecArray | null;
+  let n = 0;
+  while ((m = re.exec(text)) !== null) {
+    if (m.index > last) out.push(text.slice(last, m.index));
+    const url = m[2] ?? m[3] ?? "";
+    const label = m[1] ?? url;
+    out.push(
+      <a
+        key={`${keyBase}-l${n++}`}
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer nofollow"
+        className="break-words font-medium text-primary underline underline-offset-2 hover:text-primary/80"
+      >
+        {label}
+      </a>,
+    );
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
+}
+
+/** **tekst** = debelo, uz klikabilne linkove */
 function renderRich(text: string) {
   return text.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
     part.length > 4 && part.startsWith("**") && part.endsWith("**") ? (
       <strong key={i} className="font-bold text-foreground">
-        {part.slice(2, -2)}
+        {renderLinks(part.slice(2, -2), `b${i}`)}
       </strong>
     ) : (
-      part
+      <span key={i}>{renderLinks(part, `t${i}`)}</span>
     ),
   );
 }
