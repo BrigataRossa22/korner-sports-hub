@@ -124,6 +124,47 @@ function parseScorers(block: string): { season: string; club: string } | null {
   return m ? { season: (m[1] ?? "").trim(), club: (m[2] ?? "").trim() } : null;
 }
 
+/** Paragraf koji je samo link na Instagram objavu ili YouTube video prikazuje se kao ugrađeni sadržaj */
+function parseEmbed(block: string): { kind: "instagram" | "youtube"; id: string } | null {
+  const t = block.trim();
+  const ig = t.match(/^https?:\/\/(?:www\.)?instagram\.com\/(?:p|reel|reels|tv)\/([A-Za-z0-9_-]+)\/?(?:\?\S*)?$/);
+  if (ig?.[1]) return { kind: "instagram", id: ig[1] };
+  const yt = t.match(
+    /^https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:\S*&)?v=|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})\S*$/,
+  );
+  if (yt?.[1]) return { kind: "youtube", id: yt[1] };
+  return null;
+}
+
+function EmbedBlock({ kind, id }: { kind: "instagram" | "youtube"; id: string }) {
+  if (kind === "instagram") {
+    return (
+      <div className="my-6 flex justify-center">
+        <iframe
+          src={`https://www.instagram.com/p/${id}/embed/captioned/`}
+          title="Instagram objava"
+          loading="lazy"
+          allowFullScreen
+          scrolling="no"
+          className="w-full max-w-[540px] rounded-lg border border-border bg-white"
+          style={{ height: 720 }}
+        />
+      </div>
+    );
+  }
+  return (
+    <div className="my-6 aspect-video w-full overflow-hidden rounded-lg border border-border">
+      <iframe
+        src={`https://www.youtube-nocookie.com/embed/${id}`}
+        title="YouTube video"
+        loading="lazy"
+        allowFullScreen
+        className="h-full w-full"
+      />
+    </div>
+  );
+}
+
 function Clanak() {
   const { content, article } = Route.useLoaderData();
   // Potpis glavne fotografije se čuva kao red u tekstu: [[foto:Foto: Klix]] (ne prikazuje se kao paragraf)
@@ -190,6 +231,10 @@ function Clanak() {
                     )}
                   </figure>
                 );
+              }
+              const em = parseEmbed(paragraph);
+              if (em) {
+                return <EmbedBlock key={`${article.slug}-${index}`} kind={em.kind} id={em.id} />;
               }
               const sc = parseScorers(paragraph);
               if (sc) {
