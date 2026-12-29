@@ -333,7 +333,7 @@ function SuperkupArhiva() {
         <h1 className="mt-2 font-display text-3xl uppercase sm:text-4xl">Arhiva Superkupa</h1>
       </div>
 
-      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <div className={`mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 ${isLoading || isError ? "hidden" : ""}`}>
         {honors.map(([club, n]) => (
           <div key={club} className="flex items-center gap-3 rounded-2xl border border-border bg-card px-3 py-3 shadow-sm">
             <Crest name={club} size="size-9" />
