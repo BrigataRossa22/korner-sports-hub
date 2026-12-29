@@ -122,8 +122,9 @@ export function ArticleRow({ article }: { article: ArticleDTO }) {
       params={{ slug: article.slug }}
       className="group flex gap-3 border-b border-border py-3 last:border-0"
     >
-      <div className="shrink-0 overflow-hidden rounded bg-muted">
-        <Thumb article={article} className="size-20" />
+      <div className="relative w-20 shrink-0 self-stretch overflow-hidden rounded bg-muted">
+        <div className="size-20" aria-hidden="true" />
+        <Thumb article={article} className="absolute inset-0 size-full" />
       </div>
       <div>
         <p className="kicker">{article.kicker}</p>
