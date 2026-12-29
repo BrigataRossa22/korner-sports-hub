@@ -153,6 +153,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     scripts: [
       { children: THEME_SCRIPT },
       { type: "application/ld+json", children: SITE_JSONLD },
+      // Vercel Analytics (bez kolačića, bez paketa): broji posjete u Vercel > Analytics
+      {
+        children:
+          "window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };",
+      },
+      { src: "/_vercel/insights/script.js", defer: true },
       ...(ADSENSE_ID
         ? [
             {
