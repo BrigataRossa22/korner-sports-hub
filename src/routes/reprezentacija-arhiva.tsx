@@ -259,7 +259,15 @@ function ArhivaReprezentacije() {
                     return (
                       <tr
                         key={y}
-                        onClick={() => setPick(y)}
+                        onClick={() => {
+                          setPick(y);
+                          // nakon prikaza utakmica, stranica sama skrola do njih
+                          requestAnimationFrame(() =>
+                            document
+                              .getElementById("utakmice-godine")
+                              ?.scrollIntoView({ behavior: "smooth", block: "start" }),
+                          );
+                        }}
                         className={`cursor-pointer border-b border-border/70 last:border-0 hover:bg-muted/40 ${
                           year === y ? "bg-primary/10 font-semibold" : ""
                         }`}
@@ -280,7 +288,7 @@ function ArhivaReprezentacije() {
             </div>
           </section>
 
-          <section className="rounded-xl border border-border bg-card">
+          <section id="utakmice-godine" className="scroll-mt-20 rounded-xl border border-border bg-card">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
               <h2 className="font-display text-lg font-bold uppercase">
                 {year === ALL ? "Sve utakmice" : `Utakmice ${year}.`}
