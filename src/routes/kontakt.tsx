@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ArrowUpRight, Mail, Megaphone, Newspaper, Send, Users } from "lucide-react";
 import { LoadError } from "@/components/RouteFallbacks";
 import { getPublicContent } from "@/lib/content.functions";
+import { FACEBOOK_URL } from "@/lib/social";
 
 const EMAIL = "kornerbih20@gmail.com";
 
@@ -90,9 +91,27 @@ const FAQ = [
   },
 ];
 
+function FacebookIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
+    </svg>
+  );
+}
+
 function Kontakt() {
   const { settings } = Route.useLoaderData();
   const instagram = settings.instagram || "";
+  const facebook = settings.facebook || FACEBOOK_URL;
   const [name, setName] = useState("");
   const [from, setFrom] = useState("");
   const [subject, setSubject] = useState("Saradnja");
@@ -140,13 +159,21 @@ function Kontakt() {
                 <InstagramIcon className="size-4" /> Instagram
               </a>
             )}
+            <a
+              href={facebook}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 rounded-md border border-white/25 px-6 py-3 font-display text-sm font-semibold uppercase tracking-wide hover:bg-white/10"
+            >
+              <FacebookIcon className="size-4" /> Facebook
+            </a>
           </div>
         </div>
       </section>
 
       <div className="mx-auto max-w-6xl px-4 py-12">
         {/* Kartice */}
-        <section className="grid gap-4 sm:grid-cols-3">
+        <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <a
             href={`mailto:${EMAIL}`}
             className="group rounded-xl border border-border bg-surface p-6 transition hover:-translate-y-0.5 hover:border-primary hover:shadow-md"
@@ -188,6 +215,24 @@ function Kontakt() {
               <p className="mt-1 text-sm text-muted-foreground">Pratite nas na Instagramu.</p>
             </div>
           )}
+
+          <a
+            href={facebook}
+            target="_blank"
+            rel="noreferrer"
+            className="group rounded-xl border border-border bg-surface p-6 transition hover:-translate-y-0.5 hover:border-primary hover:shadow-md"
+          >
+            <span className="grid size-11 place-items-center rounded-lg bg-primary/10 text-primary">
+              <FacebookIcon className="size-5" />
+            </span>
+            <p className="mt-4 font-display text-lg font-bold uppercase">Facebook</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Vijesti i objave i na našoj Facebook stranici.
+            </p>
+            <p className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-primary">
+              Otvorite stranicu <ArrowUpRight className="size-4" />
+            </p>
+          </a>
 
           <a
             href={`mailto:${EMAIL}?subject=${encodeURIComponent("Saradnja — Korner BiH")}`}
