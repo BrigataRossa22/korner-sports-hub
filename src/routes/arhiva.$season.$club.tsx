@@ -17,7 +17,7 @@ import { getSeasonGoals, type SeasonGoal } from "@/lib/seasongoals.functions";
 import { getSeasonMatches, type SeasonMatch } from "@/lib/seasonmatches.functions";
 import { getSeasonStandings } from "@/lib/seasons.functions";
 import { useClubCrest } from "@/lib/use-club-crest";
-import { Att, Gate, isFreeSeason } from "@/components/MemberBlur";
+import { Att, AttHead, Gate, isFreeSeason } from "@/components/MemberBlur";
 
 export const Route = createFileRoute("/arhiva/$season/$club")({
   head: ({ params }) => ({
@@ -434,7 +434,7 @@ function ArhivaKlub() {
             <div className="grid grid-cols-[3.25rem_1fr_4.75rem] items-center gap-2 px-3 py-2 text-xs uppercase text-muted-foreground sm:grid-cols-[4.5rem_1fr_6rem]">
               <span>Kolo</span>
               <span className="text-center">Utakmica</span>
-              <span className="text-right">Gledalaca</span>
+              <span className="text-right"><AttHead season={season} /></span>
             </div>
 
             {mine.map((m) => {
