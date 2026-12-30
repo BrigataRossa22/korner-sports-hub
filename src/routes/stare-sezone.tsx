@@ -50,6 +50,7 @@ function ArhivaSezona() {
         <h1 className="mt-2 font-display text-3xl uppercase sm:text-4xl">Arhiva sezona</h1>
       </div>
 
+      {seasons.length > 0 && (
       <div className="mb-4 flex items-center gap-3">
         <label htmlFor="season" className="text-sm font-semibold uppercase text-muted-foreground">
           Sezona
@@ -67,6 +68,7 @@ function ArhivaSezona() {
           ))}
         </select>
       </div>
+      )}
 
       {season ? (
         <>
