@@ -16,7 +16,7 @@ export function PlayerAvatar({
   className?: string;
   hideEmpty?: boolean;
 }) {
-  const { photoOf, refresh } = usePlayerPhotos();
+  const { photoOf, refresh, ready } = usePlayerPhotos();
   const m = useMembership();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -45,7 +45,10 @@ export function PlayerAvatar({
   if (!url && hideEmpty) return null;
 
   const face = url ? (
-    <img src={url} alt={name} loading="lazy" className={`${className} shrink-0 rounded-full bg-muted object-cover`} />
+    <img src={url} alt={name} loading="eager" decoding="async" className={`${className} shrink-0 rounded-full bg-muted object-cover`} />
+  ) : !ready ? (
+    // Dok se spisak slika učitava: mirna krugla umjesto inicijala koji bi zatreptali
+    <span className={`${className} shrink-0 animate-pulse rounded-full bg-muted`} aria-hidden="true" />
   ) : (
     <span
       className={`${className} grid shrink-0 place-items-center rounded-full bg-muted text-[11px] font-bold text-muted-foreground`}
