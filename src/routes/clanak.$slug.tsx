@@ -131,6 +131,63 @@ const GALLERY_RE = /^\[\[galerija:([^\]]*)\]\]$/;
 const BULLET_RE = /^\s*[-•]\s+/;
 const NUMBER_RE = /^\s*\d+[.)]\s+/;
 
+/** Redovi jednog bloka: uzastopne tačke = jedna lista, uzastopni brojevi = jedna numerirana lista */
+function renderLines(lines: string[], keyBase: string): ReactNode[] {
+  const out: ReactNode[] = [];
+  let i = 0;
+  let n = 0;
+  while (i < lines.length) {
+    const line = lines[i] ?? "";
+    if (BULLET_RE.test(line)) {
+      const items: string[] = [];
+      while (i < lines.length && BULLET_RE.test(lines[i] ?? "")) items.push((lines[i++] ?? "").replace(BULLET_RE, ""));
+      out.push(
+        <ul
+          key={`${keyBase}-u${n++}`}
+          className="list-disc space-y-1.5 pl-6 text-[1.05rem] leading-relaxed text-foreground/90 marker:text-primary"
+        >
+          {items.map((t, k) => (
+            <li key={k}>{renderRich(t)}</li>
+          ))}
+        </ul>,
+      );
+    } else if (NUMBER_RE.test(line)) {
+      const start = Number.parseInt(line.trim(), 10) || 1;
+      const items: string[] = [];
+      while (i < lines.length && NUMBER_RE.test(lines[i] ?? "")) items.push((lines[i++] ?? "").replace(NUMBER_RE, ""));
+      out.push(
+        <ol
+          key={`${keyBase}-o${n++}`}
+          start={start}
+          className="list-decimal space-y-1.5 pl-6 text-[1.05rem] leading-relaxed text-foreground/90 marker:font-semibold marker:text-primary"
+        >
+          {items.map((t, k) => (
+            <li key={k}>{renderRich(t)}</li>
+          ))}
+        </ol>,
+      );
+    } else if (line.startsWith("## ")) {
+      out.push(
+        <h2
+          key={`${keyBase}-h${n++}`}
+          className="mt-4 border-l-4 border-primary pl-3 font-display text-2xl font-bold uppercase tracking-wide text-foreground sm:text-3xl"
+        >
+          {renderRich(line.slice(3))}
+        </h2>,
+      );
+      i++;
+    } else {
+      out.push(
+        <p key={`${keyBase}-p${n++}`} className="text-[1.05rem] leading-relaxed text-foreground/90">
+          {renderRich(line)}
+        </p>,
+      );
+      i++;
+    }
+  }
+  return out;
+}
+
 /** Strijelci iz Kornera se u tekstu čuvaju kao poseban red: [[strijelci:2026-27|Sarajevo]] */
 function parseScorers(block: string): { season: string; club: string } | null {
   const m = block.trim().match(/^\[\[strijelci:([^\]|]+)\|([^\]]+)\]\]$/);
@@ -271,37 +328,22 @@ function Clanak() {
                 return (
                   <aside
                     key={`${article.slug}-${index}`}
-                    className="my-6 space-y-2 rounded-lg border-l-4 border-primary bg-muted/60 px-5 py-4 text-[1.02rem] leading-relaxed text-foreground/90"
+                    className="my-6 space-y-3 rounded-lg border-l-4 border-primary bg-muted/60 px-5 py-4 text-[1.02rem] leading-relaxed text-foreground/90"
                   >
-                    {lines.map((l, li) => (
-                      <p key={li}>{renderRich(l)}</p>
-                    ))}
+                    {renderLines(lines, `${article.slug}-${index}`)}
                   </aside>
                 );
               }
-              const listLines = paragraph.split("\n").filter((l) => l.trim() !== "");
-              if (listLines.length > 0 && listLines.every((l) => BULLET_RE.test(l))) {
+              // Jedan blok može imati običan tekst, naslove ("## ") i liste ("- " / "1. ") jedno ispod drugog
+              const blockLines = paragraph.split("\n").filter((l) => l.trim() !== "");
+              if (
+                blockLines.length > 0 &&
+                blockLines.some((l) => BULLET_RE.test(l) || NUMBER_RE.test(l) || l.startsWith("## "))
+              ) {
                 return (
-                  <ul
-                    key={`${article.slug}-${index}`}
-                    className="list-disc space-y-1.5 pl-6 text-[1.05rem] leading-relaxed text-foreground/90 marker:text-primary"
-                  >
-                    {listLines.map((l, li) => (
-                      <li key={li}>{renderRich(l.replace(BULLET_RE, ""))}</li>
-                    ))}
-                  </ul>
-                );
-              }
-              if (listLines.length > 0 && listLines.every((l) => NUMBER_RE.test(l))) {
-                return (
-                  <ol
-                    key={`${article.slug}-${index}`}
-                    className="list-decimal space-y-1.5 pl-6 text-[1.05rem] leading-relaxed text-foreground/90 marker:font-semibold marker:text-primary"
-                  >
-                    {listLines.map((l, li) => (
-                      <li key={li}>{renderRich(l.replace(NUMBER_RE, ""))}</li>
-                    ))}
-                  </ol>
+                  <div key={`${article.slug}-${index}`} className="space-y-4">
+                    {renderLines(blockLines, `${article.slug}-${index}`)}
+                  </div>
                 );
               }
               if (paragraph.startsWith("## ")) {
