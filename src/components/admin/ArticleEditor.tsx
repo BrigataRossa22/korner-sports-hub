@@ -75,7 +75,17 @@ export function ArticleEditor({ initial = null }: { initial?: AdminArticle | nul
   const [photoCredit, setPhotoCredit] = useState(
     (initial?.body ?? []).map((b) => b.trim().match(FOTO_RE)?.[1]?.trim()).find((c) => c) ?? "",
   );
-  const initialBody = (initial?.body ?? []).filter((b) => !FOTO_RE.test(b.trim()));
+  // Galerija na početku vijesti: [[galerija:putanja1|putanja2|...]]
+  const GALLERY_RE = /^\[\[galerija:([^\]]*)\]\]$/;
+  const [gallery, setGallery] = useState<string[]>(
+    (initial?.body ?? [])
+      .flatMap((b) => (b.trim().match(GALLERY_RE)?.[1] ?? "").split("|"))
+      .map((x) => x.trim())
+      .filter(Boolean),
+  );
+  const initialBody = (initial?.body ?? []).filter(
+    (b) => !FOTO_RE.test(b.trim()) && !GALLERY_RE.test(b.trim()),
+  );
   const [body, setBody] = useState<string[]>(initialBody.length ? initialBody : [""]);
   const [category, setCategory] = useState<Category>(initial?.category ?? "fudbal");
   const [author, setAuthor] = useState(initial?.author ?? "Korner redakcija");
@@ -90,6 +100,8 @@ export function ArticleEditor({ initial = null }: { initial?: AdminArticle | nul
   const bodyFileRef = useRef<HTMLInputElement>(null);
   const insertAfter = useRef<number | null>(null);
   const [bodyUploading, setBodyUploading] = useState(false);
+  const galleryFileRef = useRef<HTMLInputElement>(null);
+  const [galleryUploading, setGalleryUploading] = useState(false);
   const areaRefs = useRef<Record<number, HTMLTextAreaElement | null>>({});
 
   function updateParagraph(index: number, value: string, selStart?: number, selEnd?: number) {
@@ -170,6 +182,49 @@ export function ArticleEditor({ initial = null }: { initial?: AdminArticle | nul
     insertAfter.current = null;
   }
 
+  // Galerija: može se izabrati više slika odjednom (npr. 10), dodaju se na kraj galerije
+  async function handleGalleryFiles(event: React.ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(event.target.files ?? []) as File[];
+    event.target.value = "";
+    if (files.length === 0) return;
+
+    setGalleryUploading(true);
+    const added: string[] = [];
+    try {
+      for (const file of files) {
+        const base64 = await readBase64(file);
+        const result = await upload({
+          data: { fileName: file.name, contentType: file.type, base64 },
+        });
+        added.push(result.path);
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Slanje slike nije uspjelo.");
+    } finally {
+      setGalleryUploading(false);
+    }
+    if (added.length > 0) {
+      setGallery((prev) => [...prev, ...added]);
+      toast.success(added.length === 1 ? "Slika je dodana u galeriju." : `U galeriju dodano slika: ${added.length}.`);
+    }
+  }
+
+  function moveGallery(from: number, to: number) {
+    setGallery((prev) => (to < 0 || to >= prev.length ? prev : swapItems(prev, from, to)));
+  }
+
+  // Slike koje su već u tekstu prebaci u galeriju na početku
+  function moveTextImagesToGallery() {
+    const paths = body.map((b) => parseImage(b)?.path).filter((x): x is string => !!x);
+    if (paths.length === 0) return;
+    setGallery((prev) => [...prev, ...paths]);
+    setBody((prev) => {
+      const rest = prev.filter((b) => !parseImage(b));
+      return rest.length ? rest : [""];
+    });
+    toast.success(`U galeriju prebačeno slika: ${paths.length}.`);
+  }
+
   function pickBodyImages(after: number | null) {
     insertAfter.current = after;
     bodyFileRef.current?.click();
@@ -211,9 +266,11 @@ export function ArticleEditor({ initial = null }: { initial?: AdminArticle | nul
           title,
           kicker,
           lead,
-          body: photoCredit.trim()
-            ? [`[[foto:${photoCredit.replace(/[\[\]]/g, " ").trim()}]]`, ...body]
-            : body,
+          body: [
+            ...(photoCredit.trim() ? [`[[foto:${photoCredit.replace(/[\[\]]/g, " ").trim()}]]`] : []),
+            ...(gallery.length > 0 ? [`[[galerija:${gallery.join("|")}]]`] : []),
+            ...body,
+          ],
           category,
           imagePath,
           author,
@@ -291,6 +348,88 @@ export function ArticleEditor({ initial = null }: { initial?: AdminArticle | nul
               onChange={(e) => setLead(e.target.value)}
               placeholder="Jedna do dvije rečenice koje se vide na naslovnici."
             />
+          </div>
+
+          <div className="space-y-3 rounded-md border border-border bg-muted/30 p-3">
+            <Label>Galerija (prikazuje se na početku vijesti)</Label>
+            {gallery.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                Još nema slika. Izaberi više slika odjednom, pa ih poredaj strelicama.
+              </p>
+            ) : (
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+                {gallery.map((path, i) => (
+                  <div key={`${path}-${i}`} className="overflow-hidden rounded-md border border-border bg-card">
+                    <div className="relative">
+                      <img
+                        src={`/api/public/slike/${path}`}
+                        alt=""
+                        className="aspect-[4/3] w-full object-cover"
+                      />
+                      <span className="absolute left-1 top-1 rounded bg-black/65 px-1.5 py-0.5 text-xs font-semibold text-white">
+                        {i + 1}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between p-1">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label="Pomjeri ranije"
+                        disabled={i === 0}
+                        onClick={() => moveGallery(i, i - 1)}
+                      >
+                        <ArrowUp className="size-4" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label="Pomjeri kasnije"
+                        disabled={i === gallery.length - 1}
+                        onClick={() => moveGallery(i, i + 1)}
+                      >
+                        <ArrowDown className="size-4" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label="Ukloni iz galerije"
+                        onClick={() => setGallery((prev) => prev.filter((_, idx) => idx !== i))}
+                      >
+                        <Trash2 className="size-4" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+            <input
+              ref={galleryFileRef}
+              type="file"
+              multiple
+              accept="image/jpeg,image/png,image/webp"
+              className="hidden"
+              onChange={handleGalleryFiles}
+            />
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={galleryUploading}
+                onClick={() => galleryFileRef.current?.click()}
+              >
+                <ImagePlus className="size-4" />{" "}
+                {galleryUploading ? "Šaljem slike..." : "Dodaj slike u galeriju"}
+              </Button>
+              {body.some((b) => parseImage(b)) && (
+                <Button type="button" variant="outline" size="sm" onClick={moveTextImagesToGallery}>
+                  Prebaci slike iz teksta u galeriju
+                </Button>
+              )}
+            </div>
           </div>
 
           <div className="space-y-3">
