@@ -9,8 +9,20 @@ export function ThemeToggle() {
   const [ready, setReady] = useState(false);
 
   // Pročitaj stvarno stanje tek u browseru (da se izbjegne razlika sa serverom)
+  // Sačuvani izbor se uvijek primijeni ponovo (i nakon osvježavanja stranice)
   useEffect(() => {
-    setDark(document.documentElement.classList.contains("dark"));
+    let saved: string | null = null;
+    try {
+      saved = localStorage.getItem(KEY);
+    } catch {
+      saved = null;
+    }
+    const isDark =
+      saved !== null
+        ? saved === "dark"
+        : window.matchMedia("(prefers-color-scheme: dark)").matches;
+    document.documentElement.classList.toggle("dark", isDark);
+    setDark(isDark);
     setReady(true);
   }, []);
 
