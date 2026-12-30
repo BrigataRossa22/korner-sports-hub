@@ -60,9 +60,9 @@ const COACHES: Coach[] = [
   { name: "Meho Kodro", born: "12.01.1967.", from: "05.01.2008.", to: "20.05.2008.", time: "4 mj.", m: 2, w: 0, d: 1, l: 1 },
   { name: "Fuad Muzurović", born: "03.11.1945.", from: "22.12.2006.", to: "17.12.2007.", time: "11 mj.", m: 9, w: 3, d: 0, l: 6 },
   { name: "Blaž Slišković", born: "30.05.1959.", from: "27.03.2002.", to: "11.10.2006.", time: "4 god. 6 mj.", m: 37, w: 11, d: 11, l: 15 },
-  { name: "Miso Smajlović", born: "28.10.1938.", from: "24.01.2000.", to: "07.10.2001.", time: "1 god. 8 mj.", m: 26, w: 12, d: 7, l: 7 },
+  { name: "Mišo Smajlović", born: "28.10.1938.", from: "24.01.2000.", to: "07.10.2001.", time: "1 god. 8 mj.", m: 26, w: 12, d: 7, l: 7 },
   { name: "Faruk Hadžibegić", born: "07.10.1957.", from: "11.03.1999.", to: "09.10.1999.", time: "6 mj.", m: 7, w: 2, d: 2, l: 3 },
-  { name: "Džemaludin Musović", born: "30.10.1944.", from: "14.05.1998.", to: "27.01.1999.", time: "8 mj.", m: 7, w: 1, d: 2, l: 4 },
+  { name: "Džemaludin Mušović", born: "30.10.1944.", from: "14.05.1998.", to: "27.01.1999.", time: "8 mj.", m: 7, w: 1, d: 2, l: 4 },
   { name: "Fuad Muzurović", born: "03.11.1945.", from: "30.11.1995.", to: "05.11.1997.", time: "1 god. 11 mj.", m: 18, w: 7, d: 2, l: 9 },
 ];
 
