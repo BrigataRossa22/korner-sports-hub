@@ -113,19 +113,40 @@ export function useTicker(): Ticker | null {
 }
 
 function Dropdown({
+  id,
+  openId,
+  onOpen,
   to,
   label,
   items,
 }: {
+  /** Samo jedan podmeni može biti otvoren: stanje drži zaglavlje */
+  id: string;
+  openId: string | null;
+  onOpen: (id: string | null) => void;
   /** Bez "to" naslov nije link: samo otvara podmeni */
   to?: "/wwin-liga" | "/kup-bih" | "/reprezentacija";
   label: string;
   items: ReadonlyArray<Item>;
 }) {
+  const isOpen = openId === id;
   return (
-    <div className="group relative">
+    <div
+      className="relative"
+      onMouseEnter={() => onOpen(id)}
+      onMouseLeave={() => onOpen(null)}
+      onFocus={() => onOpen(id)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) onOpen(null);
+      }}
+    >
       {to ? (
-        <Link to={to} activeProps={activeProps} className={`${linkClass} inline-flex items-center gap-1`}>
+        <Link
+          to={to}
+          activeProps={activeProps}
+          onClick={() => onOpen(null)}
+          className={`${linkClass} inline-flex items-center gap-1`}
+        >
           {label}
           <ChevronDown className="size-3.5" />
         </Link>
@@ -135,12 +156,17 @@ function Dropdown({
           <ChevronDown className="size-3.5" />
         </button>
       )}
-      <div className="invisible absolute left-0 top-full z-50 pt-3 opacity-0 transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
+      <div
+        className={`absolute left-0 top-full z-50 pt-3 transition ${
+          isOpen ? "visible opacity-100" : "invisible opacity-0"
+        }`}
+      >
         <div className="min-w-56 rounded-md border border-white/10 bg-ink py-2 shadow-lg">
           {items.map((item) => (
             <Link
               key={item.to}
               to={item.to}
+              onClick={() => onOpen(null)}
               activeProps={{ className: "text-primary-foreground" }}
               className="block px-4 py-2 font-display text-sm uppercase tracking-wide text-ink-foreground/80 hover:bg-white/10 hover:text-primary-foreground"
             >
@@ -320,6 +346,7 @@ export function H2HDialog({ home, away, onClose }: { home: string; away: string;
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
+  const [menuId, setMenuId] = useState<string | null>(null);
 
   const closeAll = () => {
     setOpen(false);
@@ -340,10 +367,10 @@ export function SiteHeader() {
         </Link>
 
         <nav className="ml-6 hidden items-center gap-5 md:flex">
-          <Dropdown to="/wwin-liga" label="WWiN liga" items={wwinSub} />
-          <Dropdown to="/kup-bih" label="Kup BiH" items={kupSub} />
-          <Dropdown label="Statistika" items={statSub} />
-          <Dropdown to="/reprezentacija" label="Reprezentacija" items={repSub} />
+          <Dropdown id="wwin" openId={menuId} onOpen={setMenuId} to="/wwin-liga" label="WWiN liga" items={wwinSub} />
+          <Dropdown id="kup" openId={menuId} onOpen={setMenuId} to="/kup-bih" label="Kup BiH" items={kupSub} />
+          <Dropdown id="stat" openId={menuId} onOpen={setMenuId} label="Statistika" items={statSub} />
+          <Dropdown id="rep" openId={menuId} onOpen={setMenuId} to="/reprezentacija" label="Reprezentacija" items={repSub} />
           {navPlain.map((item) => (
             <Link key={item.to} to={item.to} activeProps={activeProps} className={linkClass}>
               {item.label}
