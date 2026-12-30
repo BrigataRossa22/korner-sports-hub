@@ -366,7 +366,7 @@ export function SiteHeader() {
           </span>
         </Link>
 
-        <nav className="ml-6 hidden items-center gap-5 md:flex">
+        <nav className="ml-6 whitespace-nowrap hidden items-center gap-5 lg:flex">
           <Dropdown id="wwin" openId={menuId} onOpen={setMenuId} to="/wwin-liga" label="WWiN liga" items={wwinSub} />
           <Dropdown id="kup" openId={menuId} onOpen={setMenuId} to="/kup-bih" label="Kup BiH" items={kupSub} />
           <Dropdown id="stat" openId={menuId} onOpen={setMenuId} label="Statistika" items={statSub} />
@@ -387,7 +387,7 @@ export function SiteHeader() {
               setOpen((v) => !v);
               setOpenGroup(null);
             }}
-            className="md:hidden"
+            className="lg:hidden"
           >
             {open ? <X className="size-6" /> : <Menu className="size-6" />}
           </button>
@@ -395,7 +395,7 @@ export function SiteHeader() {
       </div>
 
       {open && (
-        <nav className="max-h-[80vh] overflow-y-auto border-t border-white/10 px-4 pb-4 md:hidden">
+        <nav className="max-h-[80vh] overflow-y-auto border-t border-white/10 px-4 pb-4 lg:hidden">
           {mobileGroups.map((g) => {
             const isOpen = openGroup === g.id;
             return (
