@@ -56,6 +56,7 @@ export function usePlayerPhotos() {
   });
   const map = q.data ?? {};
   return {
+    ready: q.isSuccess || q.isError,
     photoOf: (name: string) => map[photoStem(name)] ?? "",
     refresh: () => qc.invalidateQueries({ queryKey: ["player-photos-v2"] }),
   };
