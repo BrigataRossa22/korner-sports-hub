@@ -459,7 +459,7 @@ function StatistikaReprezentacije() {
 
   const goals = goalData ?? [];
 
-  const [tab, setTab] = useState<Tab | null>(null);
+  const [tab, setTab] = useState<Tab>("strijelci");
   const [pick, setPick] = useState(ALL);
 
   const years = useMemo(
