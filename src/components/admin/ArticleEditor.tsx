@@ -218,22 +218,36 @@ export function ArticleEditor({ initial = null }: { initial?: AdminArticle | nul
     );
   }
 
-  // Liste: svaki red u paragrafu je jedna stavka (ponovni klik skida listu)
+  // Liste: radi na označenim redovima (ili na redu u kojem je kursor). Običan tekst, naslovi i liste
+  // mogu stajati jedno ispod drugog u istom bloku. Ponovni klik skida listu.
   function toggleList(index: number, kind: "bullet" | "number") {
+    const el = areaRefs.current[index];
     const text = body[index] ?? "";
-    const lines = text.split("\n");
+    const a = el?.selectionStart ?? text.length;
+    const b = el?.selectionEnd ?? text.length;
+    const from = text.lastIndexOf("\n", a - 1) + 1;
+    let to = text.indexOf("\n", b);
+    if (to === -1) to = text.length;
+    const lines = text.slice(from, to).split("\n");
     const mark = kind === "bullet" ? /^\s*[-•]\s+/ : /^\s*\d+[.)]\s+/;
     const filled = lines.filter((l) => l.trim() !== "");
-    const allOn = filled.length > 0 && filled.every((l) => mark.test(l));
-    let n = 0;
-    const next = lines.map((l) => {
-      if (l.trim() === "") return l;
-      const plain = l.replace(/^\s*([-•]|\d+[.)])\s+/, "");
-      if (allOn) return plain;
-      n++;
-      return kind === "bullet" ? `- ${plain}` : `${n}. ${plain}`;
-    });
-    updateParagraph(index, next.join("\n"));
+    let out: string;
+    if (filled.length === 0) {
+      out = kind === "bullet" ? "- " : "1. ";
+    } else {
+      const allOn = filled.every((l) => mark.test(l));
+      let n = 0;
+      out = lines
+        .map((l) => {
+          if (l.trim() === "") return l;
+          const plain = l.replace(/^\s*([-•]|\d+[.)])\s+/, "");
+          if (allOn) return plain;
+          n++;
+          return kind === "bullet" ? `- ${plain}` : `${n}. ${plain}`;
+        })
+        .join("\n");
+    }
+    updateParagraph(index, text.slice(0, from) + out + text.slice(to), from, from + out.length);
   }
 
   // Enter u listi: automatski nova stavka (prazna stavka + Enter završava listu)
@@ -671,7 +685,7 @@ export function ArticleEditor({ initial = null }: { initial?: AdminArticle | nul
                           variant="outline"
                           size="sm"
                           className="h-7 gap-1 px-2"
-                          title="Lista s tačkama: svaki red je jedna stavka"
+                          title="Lista s tačkama: označi redove (ili stani u red) pa klikni"
                           onClick={() => toggleList(index, "bullet")}
                         >
                           <List className="size-3.5" /> Tačke
@@ -681,7 +695,7 @@ export function ArticleEditor({ initial = null }: { initial?: AdminArticle | nul
                           variant="outline"
                           size="sm"
                           className="h-7 gap-1 px-2"
-                          title="Numerirana lista: svaki red je jedna stavka"
+                          title="Numerirana lista: označi redove (ili stani u red) pa klikni"
                           onClick={() => toggleList(index, "number")}
                         >
                           <ListOrdered className="size-3.5" /> 1. 2. 3.
