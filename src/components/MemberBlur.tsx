@@ -14,9 +14,34 @@ export const CURRENT_SEASON = "2026-27";
  * Je li sezona (ili datum) otvorena za sve? Prima npr. "2012-13", "2012/13" ili "2013-05-20".
  * Starije sezone i nepoznata sezona su zaključane.
  */
-export function isFreeSeason(season: string | null | undefined): boolean {
+export function isFreeCupSeason(season: string | null | undefined): boolean {
   const y = Number.parseInt(String(season ?? "").slice(0, 4), 10);
   return Number.isFinite(y) && y >= FREE_FROM_YEAR;
+}
+
+/** Liga: sezone od 1994-95 do 2001-02 (početna godina 1994 do 2001) vide samo urednici. */
+export const ADMIN_ONLY_FROM = 1994;
+export const ADMIN_ONLY_TO = 2001;
+
+// Početna godina sezone: "1999-00" -> 1999; datum 2002-03-10 pripada sezoni 2001-02
+function seasonStartYear(season: string | null | undefined): number {
+  const t = String(season ?? "");
+  const y = Number.parseInt(t.slice(0, 4), 10);
+  if (!Number.isFinite(y)) return Number.NaN;
+  if (/^\d{4}-\d{2}-\d{2}/.test(t)) {
+    const month = Number.parseInt(t.slice(5, 7), 10);
+    return month >= 7 ? y : y - 1;
+  }
+  return y;
+}
+
+/**
+ * Ligaške sezone: true = otvoreno za sve, false = samo za članove, "admin" = samo za urednike.
+ */
+export function isFreeSeason(season: string | null | undefined): boolean | "admin" {
+  const start = seasonStartYear(season);
+  if (start >= ADMIN_ONLY_FROM && start <= ADMIN_ONLY_TO) return "admin";
+  return isFreeCupSeason(season);
 }
 
 /** Mala kartica koja prati miš (ili dodir) iznad zamućenog sadržaja. */
@@ -73,8 +98,8 @@ export function Gate({
 }: {
   children: ReactNode;
   fake: string;
-  /** true = sadržaj je otvoren za sve (npr. sezona 2012-13 i novije) */
-  free?: boolean;
+  /** true = otvoreno za sve (npr. sezona 2012-13 i novije); "admin" = samo urednici */
+  free?: boolean | "admin";
 }) {
   const m = useMembership();
   const navigate = useNavigate();
@@ -88,6 +113,15 @@ export function Gate({
     [],
   );
 
+  if (free === "admin") {
+    if (m.isAdmin) return <>{children}</>;
+    // Samo urednici: ostali vide mutan tekst, bez poruke i bez veze na članstvo
+    return (
+      <span aria-hidden="true" className="inline-block select-none blur-[5px]">
+        {fake}
+      </span>
+    );
+  }
   if (free || m.hasAccess) return <>{children}</>;
 
   return (
@@ -129,15 +163,18 @@ export function Gate({
 export function Att({
   n,
   season,
+  cup = false,
 }: {
   n: number | null | undefined;
+  /** utakmica kupa: pravila za ligu (sezone samo za urednike) se ne primjenjuju */
+  cup?: boolean;
   /** sezona ili datum utakmice; bez nje je broj zaključan */
   season?: string | null;
 }) {
   if (n == null || n === 0) return <>—</>;
   if (n < 0) return <>x</>;
   return (
-    <Gate free={isFreeSeason(season)} fake="12.345">
+    <Gate free={cup ? isFreeCupSeason(season) : isFreeSeason(season)} fake="12.345">
       {n.toLocaleString("de-DE")}
     </Gate>
   );
