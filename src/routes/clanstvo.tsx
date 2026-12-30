@@ -50,7 +50,7 @@ const STEPS = [
   {
     icon: CreditCard,
     title: "Plati preko Patreona",
-    text: "Plati jednokratno karticom preko Patreona. Plaćaš samo jednom, članstvo ne istječe.",
+    text: "Plati jednokratno karticom preko Patreona. Plaćaš samo jednom, članstvo ne ističe.",
   },
   {
     icon: Send,
