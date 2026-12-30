@@ -2,7 +2,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { TableSkeleton } from "@/components/TableSkeleton";
-import { PlayerAvatar } from "@/components/PlayerAvatar";
 import { getNationalGoals, type NationalGoal } from "@/lib/nationalgoals.functions";
 import { useBucketPhotos, type Photos } from "@/lib/bucket-photos";
 
@@ -590,7 +589,6 @@ function StatistikaReprezentacije() {
                     <span className="w-6 shrink-0 text-center font-bold tabular-nums text-muted-foreground">
                       {i + 1}
                     </span>
-                    <PlayerAvatar name={s.player} className="size-11" />
                     <span className="min-w-0 flex-1 truncate font-semibold">{s.player}</span>
                     <span className="shrink-0 text-2xl font-bold tabular-nums">{s.goals}</span>
                   </li>
