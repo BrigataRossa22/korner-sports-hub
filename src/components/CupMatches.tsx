@@ -6,7 +6,7 @@ import { normClub, sameClub } from "@/lib/club-match";
 import { getCupGoals, type CupGoal } from "@/lib/cupgoals.functions";
 import { getCupMatches, type CupMatch } from "@/lib/cupmatches.functions";
 import { useClubCrest } from "@/lib/use-club-crest";
-import { Att, Gate, isFreeSeason } from "@/components/MemberBlur";
+import { Att, Gate, isFreeCupSeason } from "@/components/MemberBlur";
 
 // Aktuelna sezona kupa. Kad počne nova sezona, promijeni ovu oznaku.
 export const CURRENT_CUP_SEASON = "2026-27";
@@ -57,7 +57,7 @@ function GoalText({ g }: { g: CupGoal }) {
   return (
     <span>
       <span className="font-semibold">
-        <Gate free={isFreeSeason(g.season)} fake="Ime Prezime">
+        <Gate free={isFreeCupSeason(g.season)} fake="Ime Prezime">
           {g.player}
         </Gate>
       </span>
@@ -172,7 +172,7 @@ export function RoundTable({
       )
       .sort((a, b) => a.minute - b.minute || a.extra - b.extra);
 
-  const attText = (n: number, s: string) => <Att n={n} season={s} />;
+  const attText = (n: number, s: string) => <Att cup n={n} season={s} />;
 
   return (
     <section className="mt-6 overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
@@ -553,7 +553,7 @@ function CupScorers({ season, goals, crestFor }: { season: string; goals: CupGoa
                 )}
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">
-                    <Gate free={isFreeSeason(season)} fake="Ime Prezime">
+                    <Gate free={isFreeCupSeason(season)} fake="Ime Prezime">
                       {r.player}
                     </Gate>
                   </p>
