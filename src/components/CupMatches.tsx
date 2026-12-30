@@ -622,6 +622,7 @@ export function CupMatches({ scope = "all" }: { scope?: Scope }) {
       : seasons.includes(picked)
         ? picked
         : (seasons[0] ?? "");
+  const seasonIdx = seasons.indexOf(season);
   const inSeason = rows.filter((m) => m.season === season);
   const crestForSeason = useClubCrest(season);
 
@@ -689,6 +690,16 @@ export function CupMatches({ scope = "all" }: { scope?: Scope }) {
           <label htmlFor="kup-sezona" className="text-xs font-semibold uppercase text-muted-foreground">
             Sezona
           </label>
+          <button
+            type="button"
+            onClick={() => choose(seasons[seasonIdx + 1])}
+            disabled={seasonIdx < 0 || seasonIdx >= seasons.length - 1}
+            aria-label="Prethodna sezona"
+            title="Prethodna sezona"
+            className="flex size-8 shrink-0 items-center justify-center rounded-full border border-border bg-card hover:bg-muted disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-card"
+          >
+            <ChevronLeft className="size-4" />
+          </button>
           <select
             id="kup-sezona"
             value={season}
@@ -701,6 +712,16 @@ export function CupMatches({ scope = "all" }: { scope?: Scope }) {
               </option>
             ))}
           </select>
+          <button
+            type="button"
+            onClick={() => choose(seasons[seasonIdx - 1])}
+            disabled={seasonIdx <= 0}
+            aria-label="Sljedeća sezona"
+            title="Sljedeća sezona"
+            className="flex size-8 shrink-0 items-center justify-center rounded-full border border-border bg-card hover:bg-muted disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-card"
+          >
+            <ChevronRight className="size-4" />
+          </button>
         </div>
       </div>
 
