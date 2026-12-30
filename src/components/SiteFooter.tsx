@@ -1,3 +1,4 @@
+import { FACEBOOK_URL } from "@/lib/social";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { contentOptions } from "@/lib/content";
@@ -84,13 +85,11 @@ export function SiteFooter() {
                 </a>
               </li>
             )}
-            {settings?.facebook && (
-              <li>
-                <a href={settings.facebook} target="_blank" rel="noreferrer" className={LINK}>
-                  Facebook
-                </a>
-              </li>
-            )}
+            <li>
+              <a href={settings?.facebook || FACEBOOK_URL} target="_blank" rel="noreferrer" className={LINK}>
+                Facebook
+              </a>
+            </li>
             <li>
               <a href={`mailto:${CONTACT_EMAIL}`} className={LINK}>
                 {CONTACT_EMAIL}
