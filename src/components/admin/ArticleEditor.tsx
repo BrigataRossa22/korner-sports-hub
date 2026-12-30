@@ -2,7 +2,22 @@ import { useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { ArrowDown, ArrowUp, Bold, Heading2, ImagePlus, Plus, Trash2, Upload, X } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Bold,
+  Heading2,
+  ImagePlus,
+  Italic,
+  Link as LinkIcon,
+  List,
+  ListOrdered,
+  Plus,
+  TextQuote,
+  Trash2,
+  Upload,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -49,6 +64,8 @@ function makeImage(path: string, caption: string): string {
 
 /** Zvjezdice oko teksta = debelo (**tekst**), red koji počinje sa "## " = velika rubrika */
 const HEADING = "## ";
+/** Red koji počinje sa "> " = istaknuta kutija; redovi sa "- " = lista; "1. " = numerirana lista */
+const BOX = "> ";
 
 /** Strijelci kluba iz Kornera: [[strijelci:sezona|klub]] */
 function parseScorers(block: string): { season: string; club: string } | null {
@@ -86,6 +103,17 @@ export function ArticleEditor({ initial = null }: { initial?: AdminArticle | nul
   const initialBody = (initial?.body ?? []).filter(
     (b) => !FOTO_RE.test(b.trim()) && !GALLERY_RE.test(b.trim()),
   );
+  // Gdje ide galerija: 0 = odmah ispod glavne slike, k = poslije k-tog bloka teksta
+  const [galleryAfter, setGalleryAfter] = useState<number>(() => {
+    let count = 0;
+    for (const b of initial?.body ?? []) {
+      const t = b.trim();
+      if (FOTO_RE.test(t)) continue;
+      if (GALLERY_RE.test(t)) return count;
+      count++;
+    }
+    return 0;
+  });
   const [body, setBody] = useState<string[]>(initialBody.length ? initialBody : [""]);
   const [category, setCategory] = useState<Category>(initial?.category ?? "fudbal");
   const [author, setAuthor] = useState(initial?.author ?? "Korner redakcija");
@@ -132,6 +160,103 @@ export function ArticleEditor({ initial = null }: { initial?: AdminArticle | nul
     } else {
       updateParagraph(index, text.slice(0, a) + "**" + sel + "**" + text.slice(b), a + 2, b + 2);
     }
+  }
+
+  // Kurziv: označeni tekst se okruži jednom zvjezdicom (ponovni klik skida kurziv)
+  function toggleItalic(index: number) {
+    const el = areaRefs.current[index];
+    const text = body[index] ?? "";
+    const a = el?.selectionStart ?? text.length;
+    const b = el?.selectionEnd ?? text.length;
+    const sel = text.slice(a, b);
+    if (sel.length >= 3 && sel.startsWith("*") && !sel.startsWith("**") && sel.endsWith("*") && !sel.endsWith("**")) {
+      const inner = sel.slice(1, -1);
+      updateParagraph(index, text.slice(0, a) + inner + text.slice(b), a, a + inner.length);
+    } else if (
+      a !== b &&
+      text[a - 1] === "*" &&
+      text[a - 2] !== "*" &&
+      text[b] === "*" &&
+      text[b + 1] !== "*"
+    ) {
+      updateParagraph(index, text.slice(0, a - 1) + sel + text.slice(b + 1), a - 1, b - 1);
+    } else {
+      updateParagraph(index, text.slice(0, a) + "*" + sel + "*" + text.slice(b), a + 1, b + 1);
+    }
+  }
+
+  // Link: označi tekst pa klikni, upiši adresu. Postaje [tekst](adresa)
+  function addLink(index: number) {
+    const el = areaRefs.current[index];
+    const text = body[index] ?? "";
+    const a = el?.selectionStart ?? text.length;
+    const b = el?.selectionEnd ?? text.length;
+    let label = text.slice(a, b);
+    if (!label) {
+      label = window.prompt("Tekst koji će biti link (npr. ovdje):", "") ?? "";
+      if (!label.trim()) return;
+    }
+    let url = (window.prompt("Adresa linka (npr. https://www.klix.ba):", "https://") ?? "").trim();
+    if (!url || url === "https://") return;
+    if (!/^https?:\/\//i.test(url)) url = `https://${url}`;
+    url = url.replace(/[()\s]/g, "");
+    const link = `[${label.replace(/[\[\]]/g, "")}](${url})`;
+    updateParagraph(index, text.slice(0, a) + link + text.slice(b), a, a + link.length);
+  }
+
+  // Kutija: cijeli paragraf se prikazuje u istaknutoj kutiji (ponovni klik je skida)
+  function toggleBox(index: number) {
+    const text = body[index] ?? "";
+    updateParagraph(
+      index,
+      text.startsWith(BOX)
+        ? text
+            .split("\n")
+            .map((l) => l.replace(/^>\s?/, ""))
+            .join("\n")
+        : BOX + text,
+    );
+  }
+
+  // Liste: svaki red u paragrafu je jedna stavka (ponovni klik skida listu)
+  function toggleList(index: number, kind: "bullet" | "number") {
+    const text = body[index] ?? "";
+    const lines = text.split("\n");
+    const mark = kind === "bullet" ? /^\s*[-•]\s+/ : /^\s*\d+[.)]\s+/;
+    const filled = lines.filter((l) => l.trim() !== "");
+    const allOn = filled.length > 0 && filled.every((l) => mark.test(l));
+    let n = 0;
+    const next = lines.map((l) => {
+      if (l.trim() === "") return l;
+      const plain = l.replace(/^\s*([-•]|\d+[.)])\s+/, "");
+      if (allOn) return plain;
+      n++;
+      return kind === "bullet" ? `- ${plain}` : `${n}. ${plain}`;
+    });
+    updateParagraph(index, next.join("\n"));
+  }
+
+  // Enter u listi: automatski nova stavka (prazna stavka + Enter završava listu)
+  function handleListEnter(e: React.KeyboardEvent<HTMLTextAreaElement>, index: number) {
+    if (e.key !== "Enter" || e.shiftKey || e.ctrlKey || e.metaKey) return false;
+    const el = e.currentTarget;
+    const text = body[index] ?? "";
+    const pos = el.selectionStart;
+    if (pos !== el.selectionEnd) return false;
+    const lineStart = text.lastIndexOf("\n", pos - 1) + 1;
+    const line = text.slice(lineStart, pos);
+    const m = line.match(/^(\s*)(?:([-•])|(\d+)[.)])\s+(.*)$/);
+    if (!m) return false;
+    e.preventDefault();
+    if ((m[4] ?? "").trim() === "") {
+      // prazna stavka: ukloni oznaku i završi listu
+      updateParagraph(index, text.slice(0, lineStart) + text.slice(pos), lineStart);
+      return true;
+    }
+    const prefix = m[2] ? `${m[1] ?? ""}- ` : `${m[1] ?? ""}${Number(m[3]) + 1}. `;
+    const insert = `\n${prefix}`;
+    updateParagraph(index, text.slice(0, pos) + insert + text.slice(pos), pos + insert.length);
+    return true;
   }
 
   // Velika rubrika: cijeli paragraf postaje naslov (ponovni klik ga vraća u običan tekst)
@@ -268,8 +393,13 @@ export function ArticleEditor({ initial = null }: { initial?: AdminArticle | nul
           lead,
           body: [
             ...(photoCredit.trim() ? [`[[foto:${photoCredit.replace(/[\[\]]/g, " ").trim()}]]`] : []),
-            ...(gallery.length > 0 ? [`[[galerija:${gallery.join("|")}]]`] : []),
-            ...body,
+            ...(() => {
+              const out = [...body];
+              if (gallery.length > 0) {
+                out.splice(Math.min(galleryAfter, out.length), 0, `[[galerija:${gallery.join("|")}]]`);
+              }
+              return out;
+            })(),
           ],
           category,
           imagePath,
@@ -351,7 +481,26 @@ export function ArticleEditor({ initial = null }: { initial?: AdminArticle | nul
           </div>
 
           <div className="space-y-3 rounded-md border border-border bg-muted/30 p-3">
-            <Label>Galerija (prikazuje se na početku vijesti)</Label>
+            <Label>Galerija</Label>
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="text-muted-foreground">Gdje se prikazuje:</span>
+              <select
+                value={Math.min(galleryAfter, body.length)}
+                onChange={(e) => setGalleryAfter(Number(e.target.value))}
+                className="h-9 max-w-full rounded-md border border-input bg-background px-3 text-sm"
+              >
+                <option value={0}>Odmah ispod glavne slike</option>
+                {body.map((b, i) => {
+                  const t = b.replace(/^(##|>)\s*/, "").replace(/\[\[(\w+):.*$/, "[$1]").replace(/\s+/g, " ").trim();
+                  return (
+                    <option key={i} value={i + 1}>
+                      Poslije bloka {i + 1}: {t.slice(0, 40) || "(prazno)"}
+                      {t.length > 40 ? "…" : ""}
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
             {gallery.length === 0 ? (
               <p className="text-sm text-muted-foreground">
                 Još nema slika. Izaberi više slika odjednom, pa ih poredaj strelicama.
@@ -476,7 +625,7 @@ export function ArticleEditor({ initial = null }: { initial?: AdminArticle | nul
                     </div>
                   ) : (
                     <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex items-center gap-1">
+                      <div className="flex flex-wrap items-center gap-1">
                         <Button
                           type="button"
                           variant="outline"
@@ -486,6 +635,56 @@ export function ArticleEditor({ initial = null }: { initial?: AdminArticle | nul
                           onClick={() => toggleBold(index)}
                         >
                           <Bold className="size-3.5" /> B
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="h-7 gap-1 px-2 italic"
+                          title="Kurziv (Ctrl+I): označi tekst pa klikni"
+                          onClick={() => toggleItalic(index)}
+                        >
+                          <Italic className="size-3.5" /> I
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="h-7 gap-1 px-2"
+                          title="Link (Ctrl+K): označi tekst pa klikni i upiši adresu"
+                          onClick={() => addLink(index)}
+                        >
+                          <LinkIcon className="size-3.5" /> Link
+                        </Button>
+                        <Button
+                          type="button"
+                          variant={paragraph.startsWith(BOX) ? "default" : "outline"}
+                          size="sm"
+                          className="h-7 gap-1 px-2"
+                          title="Istaknuta kutija"
+                          onClick={() => toggleBox(index)}
+                        >
+                          <TextQuote className="size-3.5" /> Kutija
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="h-7 gap-1 px-2"
+                          title="Lista s tačkama: svaki red je jedna stavka"
+                          onClick={() => toggleList(index, "bullet")}
+                        >
+                          <List className="size-3.5" /> Tačke
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="h-7 gap-1 px-2"
+                          title="Numerirana lista: svaki red je jedna stavka"
+                          onClick={() => toggleList(index, "number")}
+                        >
+                          <ListOrdered className="size-3.5" /> 1. 2. 3.
                         </Button>
                         <Button
                           type="button"
@@ -509,6 +708,14 @@ export function ArticleEditor({ initial = null }: { initial?: AdminArticle | nul
                           if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b") {
                             e.preventDefault();
                             toggleBold(index);
+                          } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "i") {
+                            e.preventDefault();
+                            toggleItalic(index);
+                          } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+                            e.preventDefault();
+                            addLink(index);
+                          } else {
+                            handleListEnter(e, index);
                           }
                         }}
                         onChange={(e) => updateParagraph(index, e.target.value)}
