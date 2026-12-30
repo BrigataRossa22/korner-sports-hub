@@ -1016,23 +1016,13 @@ function Klub() {
         </p>
       </section>
 
-      {/* ---- Vijesti o klubu: na dnu stranice ---- */}
-      <div className="mt-8 overflow-hidden rounded-lg border border-border bg-card">
-        <button
-          type="button"
-          aria-expanded={mobileOpen === newsItem.id}
-          onClick={() => setMobileOpen(mobileOpen === newsItem.id ? null : newsItem.id)}
-          className="flex w-full items-center justify-between px-4 py-3.5 font-display text-base font-bold uppercase sm:text-lg"
-        >
+      {/* ---- Vijesti o klubu: na dnu stranice, uvijek otvorene ---- */}
+      <section className="mt-8 overflow-hidden rounded-lg border border-border bg-card">
+        <h2 className="border-b border-border px-4 py-3.5 font-display text-base font-bold uppercase sm:text-lg">
           {newsItem.label}
-          <ChevronDown
-            className={`size-5 text-muted-foreground transition-transform ${
-              mobileOpen === newsItem.id ? "rotate-180" : ""
-            }`}
-          />
-        </button>
-        {mobileOpen === newsItem.id && <div className="border-t border-border">{newsItem.body}</div>}
-      </div>
+        </h2>
+        {newsItem.body}
+      </section>
     </div>
   );
 }
