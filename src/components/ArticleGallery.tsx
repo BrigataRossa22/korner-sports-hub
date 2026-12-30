@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, Expand, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, X } from "lucide-react";
 
-/** Galerija na početku vijesti: velika slika, strelice, sličice ispod i povećanje na klik. */
+const MAX_TILES = 4;
+
+/**
+ * Galerija u vijesti: red sličica (do 4), zadnja pokazuje "+N" ako ima još slika.
+ * Klik na bilo koju otvara veliki prikaz sa strelicama.
+ */
 export function ArticleGallery({ paths, title }: { paths: string[]; title: string }) {
   const [index, setIndex] = useState(0);
   const [open, setOpen] = useState(false);
@@ -29,65 +34,42 @@ export function ArticleGallery({ paths, title }: { paths: string[]; title: strin
   if (count === 0) return null;
   const src = (p: string) => `/api/public/slike/${p}`;
   const current = paths[index] ?? paths[0] ?? "";
+  const tiles = paths.slice(0, MAX_TILES);
+  const extra = count - MAX_TILES;
+  const cols = tiles.length === 1 ? "grid-cols-1" : tiles.length === 2 ? "grid-cols-2" : tiles.length === 3 ? "grid-cols-3" : "grid-cols-4";
 
   return (
-    <section className="mt-6 w-full min-w-0 max-w-full" aria-label="Galerija">
-      <div className="relative overflow-hidden rounded-md bg-black">
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="block aspect-[16/9] w-full"
-          aria-label="Povećaj sliku"
-        >
-          <img
-            src={src(current)}
-            alt={`${title} (${index + 1}/${count})`}
-            className="h-full w-full object-contain"
-          />
-        </button>
-        {count > 1 && (
-          <>
-            <button
-              type="button"
-              onClick={prev}
-              aria-label="Prethodna slika"
-              className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-black/55 p-2 text-white hover:bg-black/75"
-            >
-              <ChevronLeft className="size-6" />
-            </button>
-            <button
-              type="button"
-              onClick={next}
-              aria-label="Sljedeća slika"
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-black/55 p-2 text-white hover:bg-black/75"
-            >
-              <ChevronRight className="size-6" />
-            </button>
-          </>
-        )}
-        <span className="pointer-events-none absolute bottom-2 right-2 flex items-center gap-1.5 rounded bg-black/60 px-2 py-1 text-xs font-semibold text-white">
-          <Expand className="size-3.5" />
-          {index + 1} / {count}
-        </span>
-      </div>
-
-      {count > 1 && (
-        <div className="mt-2 flex w-full min-w-0 max-w-full gap-2 overflow-x-auto pb-1">
-          {paths.map((p, i) => (
+    <section className="my-2 w-full min-w-0 max-w-full" aria-label="Galerija">
+      <div className={`grid ${cols} gap-1.5 sm:gap-2`}>
+        {tiles.map((p, i) => {
+          const last = i === MAX_TILES - 1 && extra > 0;
+          return (
             <button
               key={`${p}-${i}`}
               type="button"
-              onClick={() => setIndex(i)}
-              aria-label={`Slika ${i + 1}`}
-              className={`h-16 w-24 shrink-0 overflow-hidden rounded border-2 sm:h-20 sm:w-32 ${
-                i === index ? "border-primary" : "border-transparent opacity-70 hover:opacity-100"
-              }`}
+              onClick={() => {
+                setIndex(i);
+                setOpen(true);
+              }}
+              aria-label={last ? `Pogledaj svih ${count} slika` : `Slika ${i + 1}`}
+              className="relative aspect-[4/3] min-w-0 overflow-hidden rounded bg-muted"
             >
-              <img src={src(p)} alt="" loading="lazy" className="h-full w-full object-cover" />
+              <img
+                src={src(p)}
+                alt={`${title} (${i + 1}/${count})`}
+                loading="eager"
+                decoding="async"
+                className="h-full w-full object-cover transition-transform hover:scale-105"
+              />
+              {last && (
+                <span className="absolute inset-0 flex items-center justify-center bg-black/55 text-2xl font-bold text-white sm:text-3xl">
+                  +{extra + 1}
+                </span>
+              )}
             </button>
-          ))}
-        </div>
-      )}
+          );
+        })}
+      </div>
 
       {open && (
         <div
