@@ -106,18 +106,30 @@ function renderLinks(text: string, keyBase: string) {
   return out;
 }
 
-/** **tekst** = debelo, uz klikabilne linkove */
+/** **tekst** = debelo, *tekst* = kurziv, uz klikabilne linkove */
 function renderRich(text: string) {
-  return text.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
-    part.length > 4 && part.startsWith("**") && part.endsWith("**") ? (
-      <strong key={i} className="font-bold text-foreground">
-        {renderLinks(part.slice(2, -2), `b${i}`)}
-      </strong>
-    ) : (
-      <span key={i}>{renderLinks(part, `t${i}`)}</span>
-    ),
-  );
+  return text.split(/(\*\*[^*]+\*\*|\*[^*\n]+\*)/g).map((part, i) => {
+    if (part.length > 4 && part.startsWith("**") && part.endsWith("**")) {
+      return (
+        <strong key={i} className="font-bold text-foreground">
+          {renderLinks(part.slice(2, -2), `b${i}`)}
+        </strong>
+      );
+    }
+    if (part.length > 2 && part.startsWith("*") && part.endsWith("*")) {
+      return (
+        <em key={i} className="italic">
+          {renderLinks(part.slice(1, -1), `i${i}`)}
+        </em>
+      );
+    }
+    return <span key={i}>{renderLinks(part, `t${i}`)}</span>;
+  });
 }
+
+const GALLERY_RE = /^\[\[galerija:([^\]]*)\]\]$/;
+const BULLET_RE = /^\s*[-•]\s+/;
+const NUMBER_RE = /^\s*\d+[.)]\s+/;
 
 /** Strijelci iz Kornera se u tekstu čuvaju kao poseban red: [[strijelci:2026-27|Sarajevo]] */
 function parseScorers(block: string): { season: string; club: string } | null {
@@ -173,15 +185,9 @@ function Clanak() {
     article.body
       .map((b) => b.trim().match(/^\[\[foto:([^\]]*)\]\]$/)?.[1]?.trim())
       .find((c) => c) || "Foto: Korner BiH";
-  // Galerija na početku vijesti se čuva kao red: [[galerija:putanja1|putanja2|...]]
-  const GALLERY_RE = /^\[\[galerija:([^\]]*)\]\]$/;
-  const galleryPaths = article.body
-    .flatMap((b) => (b.trim().match(GALLERY_RE)?.[1] ?? "").split("|"))
-    .map((x) => x.trim())
-    .filter(Boolean);
-  const bodyBlocks = article.body.filter(
-    (b) => !/^\[\[foto:[^\]]*\]\]$/.test(b.trim()) && !GALLERY_RE.test(b.trim()),
-  );
+  // Galerija se čuva kao red [[galerija:putanja1|putanja2|...]] i prikazuje se na mjestu gdje stoji
+  // (prvi red = odmah ispod glavne slike)
+  const bodyBlocks = article.body.filter((b) => !/^\[\[foto:[^\]]*\]\]$/.test(b.trim()));
   const live = useComments(article.slug);
   const related = content.articles
     .filter((a) => a.category === article.category && a.slug !== article.slug)
@@ -221,10 +227,16 @@ function Clanak() {
             </figure>
           )}
 
-          {galleryPaths.length > 0 && <ArticleGallery paths={galleryPaths} title={article.title} />}
-
           <div className="mt-6 space-y-4">
             {bodyBlocks.map((paragraph, index) => {
+              const gal = paragraph.trim().match(GALLERY_RE);
+              if (gal) {
+                const paths = (gal[1] ?? "")
+                  .split("|")
+                  .map((x) => x.trim())
+                  .filter(Boolean);
+                return <ArticleGallery key={`${article.slug}-${index}`} paths={paths} title={article.title} />;
+              }
               const img = parseImage(paragraph);
               if (img) {
                 return (
@@ -250,6 +262,47 @@ function Clanak() {
               const sc = parseScorers(paragraph);
               if (sc) {
                 return <ClubScorers key={`${article.slug}-${index}`} season={sc.season} club={sc.club} />;
+              }
+              if (paragraph.startsWith("> ")) {
+                const lines = paragraph
+                  .split("\n")
+                  .map((l) => l.replace(/^>\s?/, "").trim())
+                  .filter(Boolean);
+                return (
+                  <aside
+                    key={`${article.slug}-${index}`}
+                    className="my-6 space-y-2 rounded-lg border-l-4 border-primary bg-muted/60 px-5 py-4 text-[1.02rem] leading-relaxed text-foreground/90"
+                  >
+                    {lines.map((l, li) => (
+                      <p key={li}>{renderRich(l)}</p>
+                    ))}
+                  </aside>
+                );
+              }
+              const listLines = paragraph.split("\n").filter((l) => l.trim() !== "");
+              if (listLines.length > 0 && listLines.every((l) => BULLET_RE.test(l))) {
+                return (
+                  <ul
+                    key={`${article.slug}-${index}`}
+                    className="list-disc space-y-1.5 pl-6 text-[1.05rem] leading-relaxed text-foreground/90 marker:text-primary"
+                  >
+                    {listLines.map((l, li) => (
+                      <li key={li}>{renderRich(l.replace(BULLET_RE, ""))}</li>
+                    ))}
+                  </ul>
+                );
+              }
+              if (listLines.length > 0 && listLines.every((l) => NUMBER_RE.test(l))) {
+                return (
+                  <ol
+                    key={`${article.slug}-${index}`}
+                    className="list-decimal space-y-1.5 pl-6 text-[1.05rem] leading-relaxed text-foreground/90 marker:font-semibold marker:text-primary"
+                  >
+                    {listLines.map((l, li) => (
+                      <li key={li}>{renderRich(l.replace(NUMBER_RE, ""))}</li>
+                    ))}
+                  </ol>
+                );
               }
               if (paragraph.startsWith("## ")) {
                 return (
