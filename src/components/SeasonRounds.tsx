@@ -6,6 +6,7 @@ import { sameClub } from "@/lib/club-match";
 import { getSeasonGoals, type SeasonGoal } from "@/lib/seasongoals.functions";
 import { getSeasonMatches, type SeasonMatch } from "@/lib/seasonmatches.functions";
 import { useClubCrest } from "@/lib/use-club-crest";
+import { useMembership } from "@/lib/use-membership";
 import { Att, AttHead, Gate, isFreeSeason } from "@/components/MemberBlur";
 
 const BALL_URL =
@@ -60,6 +61,9 @@ export function SeasonRounds({ season, grp: grpProp }: { season: string; grp?: s
     queryFn: () => getSeasonGoals({ data: { season } }),
   });
   const crestFor = useClubCrest(season);
+  const member = useMembership();
+  // Ligaške sezone 1994-95 do 2001-02: golove vide samo urednici
+  const hideGoals = isFreeSeason(season) === "admin" && !member.isAdmin;
   const uid = useId();
   const [picked, setPicked] = useState<number | null>(null);
   const [open, setOpen] = useState<Set<string>>(new Set());
@@ -83,7 +87,7 @@ export function SeasonRounds({ season, grp: grpProp }: { season: string; grp?: s
   const list = groups.get(round) ?? [];
 
   const goalsOf = (m: SeasonMatch) =>
-    m.round === null
+    m.round === null || hideGoals
       ? []
       : goals
           .filter((g) => g.round === m.round && sameClub(g.home, m.home) && sameClub(g.away, m.away))
