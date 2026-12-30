@@ -192,7 +192,7 @@ function Clanak() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
       <div className="grid gap-10 lg:grid-cols-[1fr_320px]">
-        <article>
+        <article className="min-w-0">
           <p className="font-display text-sm uppercase tracking-[0.18em] text-primary">
             {article.kicker || article.category}
           </p>
