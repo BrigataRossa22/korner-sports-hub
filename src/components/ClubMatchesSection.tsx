@@ -10,7 +10,7 @@ import { getSeasonGoals } from "@/lib/seasongoals.functions";
 import { getSeasonMatches } from "@/lib/seasonmatches.functions";
 import { normClub, sameClub } from "@/lib/club-match";
 import { useClubCrest } from "@/lib/use-club-crest";
-import { Att, Gate, isFreeSeason } from "@/components/MemberBlur";
+import { Att, AttHead, Gate, isFreeSeason } from "@/components/MemberBlur";
 
 // Mora biti ista oznaka kao u clubhistory.functions.ts
 const CURRENT_SEASON = "2026-27";
@@ -491,7 +491,7 @@ export function ClubMatchesSection({
                 <div className="grid grid-cols-[3.75rem_1fr_3.5rem] items-center gap-2 px-3 py-2 text-xs uppercase text-muted-foreground">
                   <span>Datum</span>
                   <span className="text-center">Utakmica</span>
-                  <span className="text-right">Gledalaca</span>
+                  <span className="text-right"><AttHead season={season} /></span>
                 </div>
 
                 {sorted.map((r) => (
@@ -552,7 +552,7 @@ export function ClubMatchesSection({
                       <th className="px-4 py-2 text-left">Datum</th>
                       <th className="px-4 py-2 text-left">Takmičenje</th>
                       <th className="px-4 py-2 text-center">Utakmica</th>
-                      <th className="px-4 py-2 text-right">Gledalaca</th>
+                      <th className="px-4 py-2 text-right"><AttHead season={season} /></th>
                     </tr>
                   </thead>
                   <tbody>
