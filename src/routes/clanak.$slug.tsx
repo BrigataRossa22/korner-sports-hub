@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { ArticleCard, ArticleRow, timeAgo } from "@/components/ArticleCard";
+import { ArticleGallery } from "@/components/ArticleGallery";
 import { ClubScorers } from "@/components/ClubScorers";
 import { Comments } from "@/components/Comments";
 import { SaveButton } from "@/components/SaveButton";
@@ -172,7 +173,15 @@ function Clanak() {
     article.body
       .map((b) => b.trim().match(/^\[\[foto:([^\]]*)\]\]$/)?.[1]?.trim())
       .find((c) => c) || "Foto: Korner BiH";
-  const bodyBlocks = article.body.filter((b) => !/^\[\[foto:[^\]]*\]\]$/.test(b.trim()));
+  // Galerija na početku vijesti se čuva kao red: [[galerija:putanja1|putanja2|...]]
+  const GALLERY_RE = /^\[\[galerija:([^\]]*)\]\]$/;
+  const galleryPaths = article.body
+    .flatMap((b) => (b.trim().match(GALLERY_RE)?.[1] ?? "").split("|"))
+    .map((x) => x.trim())
+    .filter(Boolean);
+  const bodyBlocks = article.body.filter(
+    (b) => !/^\[\[foto:[^\]]*\]\]$/.test(b.trim()) && !GALLERY_RE.test(b.trim()),
+  );
   const live = useComments(article.slug);
   const related = content.articles
     .filter((a) => a.category === article.category && a.slug !== article.slug)
@@ -211,6 +220,8 @@ function Clanak() {
               <figcaption className="mt-2 text-xs text-muted-foreground">{photoCredit}</figcaption>
             </figure>
           )}
+
+          {galleryPaths.length > 0 && <ArticleGallery paths={galleryPaths} title={article.title} />}
 
           <div className="mt-6 space-y-4">
             {bodyBlocks.map((paragraph, index) => {
