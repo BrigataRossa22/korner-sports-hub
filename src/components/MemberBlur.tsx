@@ -152,6 +152,13 @@ export function Gate({
   );
 }
 
+/** Naslov kolone "Gledalaca": za ligaške sezone samo za urednike ostali ga ne vide. */
+export function AttHead({ season }: { season?: string | null }) {
+  const m = useMembership();
+  if (isFreeSeason(season) === "admin" && !m.isAdmin) return null;
+  return <>Gledalaca</>;
+}
+
 /**
  * Broj gledalaca: članovima (i za sezone od 2012-13) pravi broj, ostalima mutan broj.
  * Vidi se da posjete postoje, ali ne i koliko ih je.
