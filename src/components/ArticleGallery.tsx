@@ -31,7 +31,7 @@ export function ArticleGallery({ paths, title }: { paths: string[]; title: strin
   const current = paths[index] ?? paths[0] ?? "";
 
   return (
-    <section className="mt-6" aria-label="Galerija">
+    <section className="mt-6 w-full min-w-0 max-w-full" aria-label="Galerija">
       <div className="relative overflow-hidden rounded-md bg-black">
         <button
           type="button"
@@ -72,7 +72,7 @@ export function ArticleGallery({ paths, title }: { paths: string[]; title: strin
       </div>
 
       {count > 1 && (
-        <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
+        <div className="mt-2 flex w-full min-w-0 max-w-full gap-2 overflow-x-auto pb-1">
           {paths.map((p, i) => (
             <button
               key={`${p}-${i}`}
