@@ -6,7 +6,7 @@ import { sameClub } from "@/lib/club-match";
 import { getSeasonGoals, type SeasonGoal } from "@/lib/seasongoals.functions";
 import { getSeasonMatches, type SeasonMatch } from "@/lib/seasonmatches.functions";
 import { useClubCrest } from "@/lib/use-club-crest";
-import { Att, Gate, isFreeSeason } from "@/components/MemberBlur";
+import { Att, AttHead, Gate, isFreeSeason } from "@/components/MemberBlur";
 
 const BALL_URL =
   "https://wxyxcfalnqttwchxebpn.supabase.co/storage/v1/object/public/slike/lopta.webp";
@@ -173,7 +173,7 @@ export function SeasonRounds({ season, grp: grpProp }: { season: string; grp?: s
         <div className="grid grid-cols-[3.75rem_1fr_4rem] items-center gap-2 px-3 py-2 text-xs uppercase text-muted-foreground">
           <span>Datum</span>
           <span className="text-center">Utakmica</span>
-          <span className="text-right">Gledalaca</span>
+          <span className="text-right"><AttHead season={season} /></span>
         </div>
 
         {list.map((m) => {
@@ -285,7 +285,7 @@ export function SeasonRounds({ season, grp: grpProp }: { season: string; grp?: s
             <tr className="text-xs uppercase text-muted-foreground">
               <th className="px-4 py-2 text-left">Datum</th>
               <th className="px-4 py-2 text-center">Utakmica</th>
-              <th className="px-4 py-2 text-right">Gledalaca</th>
+              <th className="px-4 py-2 text-right"><AttHead season={season} /></th>
             </tr>
           </thead>
           <tbody>
