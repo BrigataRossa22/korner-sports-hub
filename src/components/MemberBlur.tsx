@@ -115,12 +115,8 @@ export function Gate({
 
   if (free === "admin") {
     if (m.isAdmin) return <>{children}</>;
-    // Samo urednici: ostali vide mutan tekst, bez poruke i bez veze na članstvo
-    return (
-      <span aria-hidden="true" className="inline-block select-none blur-[5px]">
-        {fake}
-      </span>
-    );
+    // Samo urednici: ostali ne vide ništa (ni mutno)
+    return null;
   }
   if (free || m.hasAccess) return <>{children}</>;
 
@@ -171,6 +167,9 @@ export function Att({
   /** sezona ili datum utakmice; bez nje je broj zaključan */
   season?: string | null;
 }) {
+  const m = useMembership();
+  // Ligaške sezone samo za urednike: ostali ne vide ni broj ni mutan broj
+  if (!cup && isFreeSeason(season) === "admin" && !m.isAdmin) return null;
   if (n == null || n === 0) return <>—</>;
   if (n < 0) return <>x</>;
   return (
