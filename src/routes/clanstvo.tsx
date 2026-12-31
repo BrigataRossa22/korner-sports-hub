@@ -1,3 +1,4 @@
+import { FACEBOOK_URL } from "@/lib/social";
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Check, Copy, CreditCard, ExternalLink, KeyRound, Mail, Send, Sparkles } from "lucide-react";
@@ -209,6 +210,14 @@ function Clanstvo() {
             className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90"
           >
             <Send className="size-4" /> Instagram
+          </a>
+          <a
+            href={FACEBOOK_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-2 rounded-md border border-white/25 px-4 py-2 text-sm font-semibold hover:bg-white/10"
+          >
+            Facebook
           </a>
           <a
             href={`mailto:${EMAIL}`}
