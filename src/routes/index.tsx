@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArticleCard, ArticleFeedItem, ArticleTile } from "@/components/ArticleCard";
 import { Sidebar } from "@/components/Sidebar";
@@ -66,7 +65,7 @@ function SectionTitle({ children, to }: { children: string; to?: string }) {
 function Index() {
   const content = Route.useLoaderData();
   const all = content.articles;
-  const [visible, setVisible] = useState(FEED_STEP);
+  const visible = FEED_STEP;
 
   // Glavna vijest, pa izdvojene, pa najnovije
   const lead = all.find((a) => a.isHeadline) ?? all[0] ?? null;
@@ -139,17 +138,6 @@ function Index() {
                   <p className="text-sm text-muted-foreground">Nema drugih vijesti.</p>
                 )}
               </div>
-              {visible < feed.length && (
-                <div className="mt-6 text-center">
-                  <button
-                    type="button"
-                    onClick={() => setVisible((v) => v + FEED_STEP)}
-                    className="rounded-md bg-primary px-8 py-2.5 font-display text-sm font-semibold uppercase tracking-wide text-primary-foreground hover:opacity-90"
-                  >
-                    Učitaj još vijesti
-                  </button>
-                </div>
-              )}
             </section>
 
             <Sidebar content={content} />
