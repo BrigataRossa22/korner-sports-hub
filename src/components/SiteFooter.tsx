@@ -114,10 +114,6 @@ export function SiteFooter() {
           <Link to="/privatnost" className="transition-colors hover:text-primary">
             Privatnost
           </Link>
-          <span className="mx-2">·</span>
-          <Link to="/auth" className="transition-colors hover:text-primary">
-            Prijava za urednike
-          </Link>
         </div>
       </div>
     </footer>
