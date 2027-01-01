@@ -31,6 +31,9 @@ type Row = {
 // Aktuelna sezona (golovi se čitaju iz tabele match_goals). Mora biti ista oznaka kao u clubhistory.functions.ts
 const CURRENT_SEASON = "2026-27";
 
+// Prva sezona čiji se ligaški strijelci prikazuju (2002-03)
+const LIGA_FROM_YEAR = 2002;
+
 const norm = (s: string) =>
   s
     .normalize("NFD")
@@ -108,6 +111,8 @@ export const getClubTopScorers = createServerFn({ method: "GET" })
         const k = norm(raw);
         if (!k) continue;
         const season = forcedSeason ?? r.season ?? "";
+        // Ligaški strijelci se računaju tek od sezone 2002-03 (ranije sezone su samo za admine)
+        if (comp === "liga" && season && parseInt(season.slice(0, 4), 10) < LIGA_FROM_YEAR) continue;
         if (season) seasons.add(season);
         const e = map.get(k) ?? { goals: 0, pens: 0, names: new Map<string, number>(), first: "", last: "" };
         e.goals += 1;
