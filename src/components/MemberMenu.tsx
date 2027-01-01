@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Bookmark, ChevronDown, Crown, Lock, LogOut, MapPin, User } from "lucide-react";
+import { Bookmark, ChevronDown, Crown, Lock, LogOut, MapPin, PenSquare, User } from "lucide-react";
 import { Avatar } from "@/components/Avatar";
 import { FavCrest } from "@/components/FavCrest";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -258,6 +258,16 @@ export function MemberMenu() {
                         </div>
                       )}
                     </div>
+                  )}
+                  {m.isAdmin && (
+                    <Link
+                      to="/admin"
+                      onClick={() => setOpen(false)}
+                      className="flex items-center gap-2.5 rounded-md px-2 py-2.5 font-semibold hover:bg-muted"
+                    >
+                      <PenSquare className="size-4 text-primary" />
+                      Prijava za urednike
+                    </Link>
                   )}
                   <button
                     type="button"
