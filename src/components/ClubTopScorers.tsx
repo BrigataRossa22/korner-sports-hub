@@ -8,7 +8,7 @@ const COMPS: { id: ScorerComp; label: string; note: string; empty: string }[] = 
   {
     id: "liga",
     label: "Liga",
-    note: "Samo ligaški golovi za ovaj klub, bez autogolova.",
+    note: "Ligaški golovi za ovaj klub od sezone 2002-03, bez autogolova.",
     empty: "Još nema podataka o strijelcima u ligi.",
   },
   {
