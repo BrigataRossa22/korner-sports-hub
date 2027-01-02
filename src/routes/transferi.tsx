@@ -63,7 +63,7 @@ function Row({ t }: { t: TransferDTO }) {
           </span>
         </div>
       </div>
-      <div className="flex shrink-0 items-center gap-3 sm:flex-col sm:items-end sm:gap-1">
+      <div className="flex shrink-0 items-center gap-3">
         <span
           className={`rounded-lg px-2.5 py-1 font-display text-sm font-bold uppercase tracking-wide ${
             rumour ? "bg-amber-500/15 text-amber-700 dark:text-amber-400" : "bg-primary/10 text-primary"
@@ -71,7 +71,6 @@ function Row({ t }: { t: TransferDTO }) {
         >
           {t.fee || "Nepoznato"}
         </span>
-        <span className="text-xs text-muted-foreground">{fmtDate(t.date)}</span>
       </div>
     </li>
   );
@@ -104,6 +103,17 @@ function TransferiPage() {
           `${t.player} ${t.fromClub} ${t.toClub}`.toLowerCase().includes(needle)),
     );
   }, [data, tab, q]);
+
+  // Transferi grupisani po datumu (najnoviji datum prvi, redoslijed unutar dana ostaje kako je upisan)
+  const groups = useMemo(() => {
+    const out: { date: string; items: TransferDTO[] }[] = [];
+    for (const t of rows) {
+      const last = out[out.length - 1];
+      if (last && last.date === t.date) last.items.push(t);
+      else out.push({ date: t.date, items: [t] });
+    }
+    return out;
+  }, [rows]);
 
   const cfg = TABS.find((t) => t.id === tab) ?? TABS[0];
 
@@ -150,11 +160,23 @@ function TransferiPage() {
             {q.trim() ? "Nema rezultata za ovu pretragu." : cfg.empty}
           </p>
         ) : (
-          <ul className="divide-y divide-border">
-            {rows.map((t) => (
-              <Row key={t.id} t={t} />
+          <div>
+            {groups.map((g) => (
+              <section key={g.date}>
+                <div className="flex items-center gap-3 border-y border-border bg-muted/50 px-4 py-2 first:border-t-0">
+                  <span className="font-display text-sm font-bold uppercase tracking-wide text-primary">
+                    {fmtDate(g.date)}
+                  </span>
+                  <span className="h-px flex-1 bg-border" />
+                </div>
+                <ul className="divide-y divide-border">
+                  {g.items.map((t) => (
+                    <Row key={t.id} t={t} />
+                  ))}
+                </ul>
+              </section>
             ))}
-          </ul>
+          </div>
         )}
       </div>
     </div>
