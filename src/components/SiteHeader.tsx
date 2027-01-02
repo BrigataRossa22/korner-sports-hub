@@ -21,6 +21,7 @@ const wwinSub: ReadonlyArray<Item> = [
   { to: "/wwin-liga", label: "Vijesti" },
   { to: "/tabela", label: "Tabela 2026/27" },
   { to: "/raspored-i-rezultati", label: "Raspored i rezultati 2026/27" },
+  { to: "/transferi", label: "Transferi" },
 ];
 
 const kupSub: ReadonlyArray<Item> = [
